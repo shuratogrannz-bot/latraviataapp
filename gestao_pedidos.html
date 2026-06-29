@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestão de Pedidos</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117;
+  --bg2: #1a1d27;
+  --bg3: #22263a;
+  --bg4: #2a2f45;
+  --borda: #2e3350;
+  --texto: #e8eaf0;
+  --texto-suave: #7b82a0;
+  --azul: #4f7ef8;
+  --azul-hover: #6b93ff;
+  --verde: #22c55e;
+  --verde-dim: #16532d;
+  --amarelo: #f59e0b;
+  --amarelo-dim: #6b3f00;
+  --laranja: #f97316;
+  --laranja-dim: #7c2d00;
+  --vermelho: #ef4444;
+  --vermelho-dim: #7f1d1d;
+  --roxo: #a855f7;
+  --sidebar-w: 200px;
+}
+
+/* MODO CLARO */
+body.light {
+  --bg: #f0f2f8;
+  --bg2: #ffffff;
+  --bg3: #f5f6fa;
+  --bg4: #e8eaf2;
+  --borda: #d0d7e3;
+  --texto: #1a1a2e;
+  --texto-suave: #6b7280;
+  --azul: #1F3864;
+  --azul-hover: #2E75B6;
+  --verde: #1E6B3C;
+  --amarelo: #856404;
+  --laranja: #7D3300;
+  --vermelho: #c0392b;
+  --roxo: #7030A0;
+}
+
+/* TEMA TOGGLE */
+.btn-tema { background:var(--bg3); border:1px solid var(--borda); color:var(--texto-suave); padding:5px 11px; border-radius:6px; font-size:14px; cursor:pointer; transition:all .15s; }
+.btn-tema:hover { color:var(--texto); border-color:var(--texto-suave); }
+
+body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--texto); margin:0; padding:0; }
+
+/* ── LOGIN ── */
+#tela-login { height:100vh; display:flex; align-items:center; justify-content:center; background:var(--bg); padding:24px; overflow-y:auto; }
+.login-box { background:var(--bg2); border:1px solid var(--borda); border-radius:16px; padding:40px 32px; width:100%; max-width:380px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+.login-logo { text-align:center; margin-bottom:28px; }
+.login-logo .emoji { font-size:48px; display:block; margin-bottom:8px; }
+.login-logo h1 { font-size:20px; color:var(--texto); font-weight:700; }
+.login-logo p { font-size:12px; color:var(--texto-suave); margin-top:4px; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:11px; font-weight:600; color:var(--texto-suave); margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px; }
+.form-group input { width:100%; padding:11px 14px; background:var(--bg3); border:1px solid var(--borda); border-radius:8px; font-size:14px; color:var(--texto); outline:none; transition:border .2s; }
+.form-group input:focus { border-color:var(--azul); }
+.btn-login { width:100%; padding:12px; background:var(--azul); color:white; border:none; border-radius:8px; font-size:15px; font-weight:600; cursor:pointer; margin-top:8px; transition:background .2s; }
+.btn-login:hover { background:var(--azul-hover); }
+.login-erro { color:var(--vermelho); font-size:13px; margin-top:10px; text-align:center; display:none; }
+
+/* ── LAYOUT PRINCIPAL ── */
+#app { display:none; position:fixed; top:0; left:0; right:0; bottom:0; flex-direction:column; }
+#app.ativo { display:flex; }
+
+/* TOPBAR */
+.topbar { background:var(--bg2); border-bottom:1px solid var(--borda); padding:0 20px; height:52px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; z-index:100; }
+.topbar-left { display:flex; align-items:center; gap:16px; }
+.topbar-brand { font-size:15px; font-weight:800; color:var(--texto); letter-spacing:.5px; }
+.topbar-brand span { color:var(--azul); }
+.topbar-nav { display:flex; gap:4px; }
+.topbar-tab { padding:6px 14px; border-radius:6px; font-size:13px; font-weight:600; color:var(--texto-suave); cursor:pointer; border:none; background:none; transition:all .15s; }
+.topbar-tab:hover { background:var(--bg3); color:var(--texto); }
+.topbar-tab.active { background:var(--azul); color:white; }
+.topbar-right { display:flex; align-items:center; gap:10px; }
+.topbar-usuario { font-size:12px; color:var(--texto-suave); }
+.btn-sair { background:var(--bg3); border:1px solid var(--borda); color:var(--texto-suave); padding:6px 14px; border-radius:6px; font-size:12px; cursor:pointer; font-weight:600; transition:all .15s; }
+.btn-sair:hover { color:var(--texto); border-color:var(--texto-suave); }
+.notif-badge { background:var(--vermelho); color:white; border-radius:50%; width:17px; height:17px; font-size:10px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; margin-left:4px; vertical-align:middle; }
+
+/* BODY LAYOUT */
+.app-body { display:flex; position:absolute; top:52px; left:0; right:0; bottom:0; overflow:hidden; }
+
+/* SIDEBAR */
+.sidebar { width:var(--sidebar-w); min-width:var(--sidebar-w); height:100%; background:var(--bg2); border-right:1px solid var(--borda); padding:16px 10px; flex-shrink:0; overflow-y:auto; box-sizing:border-box; }
+.sidebar-section { margin-bottom:24px; }
+.sidebar-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--texto-suave); padding:0 8px; margin-bottom:8px; }
+.sidebar-item { display:flex; align-items:center; justify-content:space-between; padding:7px 10px; border-radius:7px; cursor:pointer; font-size:13px; font-weight:500; color:var(--texto-suave); transition:all .15s; margin-bottom:2px; border:none; background:none; width:100%; text-align:left; }
+.sidebar-item:hover { background:var(--bg3); color:var(--texto); }
+.sidebar-item.active { background:var(--bg4); color:var(--texto); }
+.sidebar-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.sidebar-count { background:var(--bg4); color:var(--texto-suave); border-radius:10px; padding:1px 7px; font-size:11px; font-weight:700; }
+.sidebar-item.active .sidebar-count { background:var(--azul); color:white; }
+.sidebar-divider { height:1px; background:var(--borda); margin:12px 8px; }
+
+/* CONTEÚDO — height:100% é essencial para o overflow-y funcionar */
+.content { flex:1; min-width:0; height:100%; overflow-y:auto; overflow-x:auto; padding:20px 24px; box-sizing:border-box; -webkit-overflow-scrolling:touch; }
+
+/* TELAS */
+
+.tela { display:none; } .tela.ativa { display:block; min-height:0; }
+
+/* CARDS STAT */
+.cards-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:20px; }
+.card-stat { background:var(--bg2); border:1px solid var(--borda); border-radius:10px; padding:16px 18px; }
+.card-stat .num { font-size:28px; font-weight:800; margin-bottom:4px; }
+.card-stat .label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--texto-suave); }
+.card-stat.pendente .num { color:var(--laranja); }
+.card-stat.cotado .num { color:var(--amarelo); }
+.card-stat.comprado .num { color:var(--verde); }
+
+/* SECAO TITULO */
+.secao-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.secao-titulo { font-size:18px; font-weight:700; color:var(--texto); }
+.secao-acoes { display:flex; gap:8px; }
+
+/* BOTÕES */
+.btn { padding:8px 16px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; border:none; transition:all .15s; }
+.btn-primary { background:var(--azul); color:white; }
+.btn-primary:hover { background:var(--azul-hover); }
+.btn-warning { background:rgba(245,158,11,.15); color:var(--amarelo); border:1px solid rgba(245,158,11,.3); }
+.btn-warning:hover { background:rgba(245,158,11,.25); }
+.btn-ghost { background:var(--bg3); color:var(--texto-suave); border:1px solid var(--borda); }
+.btn-ghost:hover { color:var(--texto); border-color:var(--texto-suave); }
+.btn-danger { background:rgba(239,68,68,.15); color:var(--vermelho); border:1px solid rgba(239,68,68,.3); }
+.btn-danger:hover { background:rgba(239,68,68,.25); }
+.btn-verde { background:rgba(34,197,94,.15); color:var(--verde); border:1px solid rgba(34,197,94,.3); }
+.btn-verde:hover { background:rgba(34,197,94,.25); }
+.btn-wpp { background:#25D366; color:white; border:none; border-radius:6px; padding:6px 12px; font-size:12px; font-weight:700; cursor:pointer; }
+.btn-wpp:hover { background:#1ebe5d; }
+.btn-enviar { width:100%; padding:13px; background:var(--azul); color:white; border:none; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer; transition:background .2s; }
+.btn-enviar:hover { background:var(--azul-hover); }
+.btn-sm { padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; border:none; }
+.btn-salvar { background:var(--azul); color:white; }
+.btn-comprado { background:rgba(34,197,94,.15); color:var(--verde); border:1px solid rgba(34,197,94,.3); }
+.btn-excluir { background:rgba(239,68,68,.1); color:var(--vermelho); border:1px solid rgba(239,68,68,.2); }
+.btn-login-tab { padding:6px 14px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; border:1px solid var(--borda); background:var(--bg3); color:var(--texto-suave); }
+
+/* BADGES */
+.badge-unidade { display:inline-block; font-size:10px; font-weight:700; padding:3px 8px; border-radius:4px; color:white; }
+.badge-status { font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px; text-transform:uppercase; letter-spacing:.5px; white-space:nowrap; }
+.badge-Pendente { background:rgba(249,115,22,.15); color:var(--laranja); }
+.badge-Cotado { background:rgba(245,158,11,.15); color:var(--amarelo); }
+.badge-Comprado { background:rgba(34,197,94,.15); color:var(--verde); }
+.badge-perfil { font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px; }
+.badge-gestor { background:rgba(168,85,247,.15); color:var(--roxo); }
+.badge-funcionario { background:rgba(79,126,248,.15); color:var(--azul); }
+
+/* TABELA */
+.tabela-wrapper { background:var(--bg2); border:1px solid var(--borda); border-radius:10px; overflow:hidden; }
+.tabela-toolbar { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--borda); flex-wrap:wrap; gap:8px; }
+.tabela-count { font-size:12px; color:var(--texto-suave); font-weight:600; }
+.tabela-acoes-dir { display:flex; gap:8px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead tr { background:var(--bg3); }
+thead th { padding:10px 12px; text-align:left; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--texto-suave); white-space:nowrap; border-bottom:1px solid var(--borda); }
+tbody tr { border-bottom:1px solid var(--borda); transition:background .1s; cursor:pointer; }
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background:var(--bg3); }
+tbody tr.row-Comprado td { opacity:.6; }
+td { padding:10px 12px; vertical-align:middle; }
+td.td-item { font-weight:600; font-size:13px; }
+td.td-qtd { font-weight:700; color:var(--azul); text-align:center; white-space:nowrap; font-size:13px; }
+td.td-preco { font-weight:600; color:var(--verde); text-align:right; white-space:nowrap; font-size:13px; }
+td.td-data { font-size:11px; color:var(--texto-suave); white-space:nowrap; }
+
+/* LINHA EXPANDIDA */
+.tr-detalhe { display:none; }
+.tr-detalhe.open { display:table-row; }
+.tr-detalhe > td { background:var(--bg3); padding:14px 16px; border-bottom:1px solid var(--borda); }
+.tr-detalhe-inner { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px; }
+.detalhe-campo label { font-size:10px; font-weight:700; text-transform:uppercase; color:var(--texto-suave); display:block; margin-bottom:4px; letter-spacing:.4px; }
+.detalhe-campo input, .detalhe-campo select { width:100%; padding:8px 10px; background:var(--bg2); border:1px solid var(--borda); border-radius:6px; font-size:13px; color:var(--texto); outline:none; }
+.detalhe-campo input:focus, .detalhe-campo select:focus { border-color:var(--azul); }
+.detalhe-acoes { display:flex; gap:8px; flex-wrap:wrap; }
+
+/* FORMS */
+.form-card { background:var(--bg2); border:1px solid var(--borda); border-radius:10px; padding:18px 20px; margin-bottom:14px; }
+.form-card h3 { font-size:14px; font-weight:700; margin-bottom:14px; color:var(--texto); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+.form-row.full { grid-template-columns:1fr; }
+.campo label { font-size:10px; font-weight:700; text-transform:uppercase; color:var(--texto-suave); display:block; margin-bottom:5px; letter-spacing:.4px; }
+.campo input, .campo select, .campo textarea { width:100%; padding:9px 12px; background:var(--bg3); border:1px solid var(--borda); border-radius:7px; font-size:13px; color:var(--texto); outline:none; transition:border .15s; font-family:inherit; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { border-color:var(--azul); }
+.campo textarea { resize:vertical; min-height:60px; }
+.campo input:disabled { opacity:.5; cursor:default; }
+
+/* DIA SUGERIDO */
+.dia-sugerido { background:linear-gradient(135deg,var(--azul) 0%,#6b93ff 100%); border-radius:10px; padding:14px 18px; margin-bottom:14px; display:none; }
+.dia-sugerido h3 { font-size:14px; font-weight:700; color:white; }
+.dia-sugerido p { font-size:12px; color:rgba(255,255,255,.8); margin-top:3px; }
+
+/* CHECKLIST */
+.checklist-resumo { background:var(--bg3); border:1px solid var(--borda); border-radius:8px; padding:12px 16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+.checklist-resumo span { font-size:12px; color:var(--texto-suave); font-weight:600; }
+.checklist-resumo strong { font-size:20px; font-weight:800; color:var(--azul); }
+.checklist-categoria { background:var(--bg2); border:1px solid var(--borda); border-radius:8px; margin-bottom:8px; overflow:hidden; }
+.checklist-cat-titulo { background:var(--bg3); padding:10px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; color:var(--texto-suave); border-bottom:1px solid var(--borda); }
+.checklist-cat-titulo.lt { color:#7da4ff; }
+.checklist-cat-titulo.sv { color:var(--verde); }
+.checklist-cat-titulo.os { color:var(--vermelho); }
+.checklist-cat-titulo.pr { color:var(--amarelo); }
+.checklist-items {}
+.checklist-item { display:flex; align-items:center; gap:10px; padding:8px 14px; border-bottom:1px solid var(--borda); }
+.checklist-item:last-child { border-bottom:none; }
+.checklist-item-nome { font-size:13px; flex:1; color:var(--texto); }
+.checklist-item-obs { font-size:11px; background:var(--bg3); border:1px solid var(--borda); border-radius:6px; padding:4px 8px; width:90px; outline:none; color:var(--texto-suave); }
+.checklist-item-obs:focus { border-color:var(--azul); color:var(--texto); }
+.checklist-qtd-wrap { display:flex; align-items:center; gap:6px; }
+.qtd-btn { width:28px; height:28px; border-radius:50%; border:1px solid var(--borda); background:var(--bg3); font-size:16px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--texto-suave); transition:all .15s; }
+.qtd-btn:hover { background:var(--azul); color:white; border-color:var(--azul); }
+.qtd-input { width:42px; text-align:center; font-size:14px; font-weight:700; background:var(--bg3); border:1px solid var(--borda); border-radius:6px; padding:4px 2px; outline:none; color:var(--texto-suave); }
+.qtd-input:focus { border-color:var(--azul); }
+.qtd-input.ativo { background:rgba(79,126,248,.15); border-color:var(--azul); color:var(--azul); }
+.btn-enviar-fixo { position:sticky; bottom:0; padding:14px 0 2px; background:linear-gradient(to bottom,transparent,var(--bg) 40%); z-index:50; }
+
+/* AVISO SOLICITAÇÃO */
+.aviso-card { border-radius:8px; padding:12px 16px; margin-bottom:8px; border:1px solid; }
+.aviso-card.pendente-aprovacao { background:rgba(245,158,11,.08); border-color:rgba(245,158,11,.3); }
+.aviso-titulo { font-size:13px; font-weight:700; margin-bottom:4px; }
+.aviso-meta { font-size:11px; color:var(--texto-suave); }
+.aviso-acoes { display:flex; gap:8px; margin-top:10px; }
+.btn-aprovar { background:rgba(34,197,94,.15); color:var(--verde); padding:6px 14px; border-radius:6px; border:1px solid rgba(34,197,94,.3); font-size:12px; font-weight:700; cursor:pointer; }
+.btn-rejeitar { background:rgba(239,68,68,.1); color:var(--vermelho); padding:6px 14px; border-radius:6px; border:1px solid rgba(239,68,68,.2); font-size:12px; font-weight:700; cursor:pointer; }
+
+/* FORNECEDORES */
+.forn-bloco { background:var(--bg2); border:1px solid var(--borda); border-radius:10px; margin-bottom:12px; overflow:hidden; }
+.forn-bloco-header { background:var(--bg3); padding:11px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--borda); }
+.forn-bloco-header h3 { font-size:13px; font-weight:700; color:var(--texto); }
+.forn-bloco-header span { font-size:11px; color:var(--texto-suave); }
+.forn-item { display:grid; grid-template-columns:1fr 60px auto; align-items:center; gap:10px; padding:9px 16px; border-bottom:1px solid var(--borda); }
+.forn-item:last-child { border-bottom:none; }
+.forn-item-nome { font-size:13px; font-weight:600; color:var(--texto); }
+.forn-item-meta { font-size:10px; color:var(--texto-suave); margin-top:2px; }
+.forn-item-qtd { font-size:13px; font-weight:800; color:var(--azul); text-align:center; }
+.forn-select { font-size:12px; padding:5px 8px; background:var(--bg3); border:1px solid var(--borda); border-radius:6px; color:var(--texto); outline:none; max-width:160px; }
+.forn-select:focus { border-color:var(--azul); }
+.forn-cadastro { background:var(--bg2); border:1px solid var(--borda); border-radius:10px; padding:16px; margin-bottom:14px; }
+.forn-cadastro h3 { font-size:13px; font-weight:700; color:var(--texto); margin-bottom:12px; }
+.forn-tags { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.forn-tag { background:var(--bg3); color:var(--texto-suave); border:1px solid var(--borda); border-radius:20px; padding:4px 12px; font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px; }
+.forn-tag button { background:none; border:none; color:var(--texto-suave); cursor:pointer; font-size:14px; opacity:.6; }
+.forn-tag button:hover { opacity:1; color:var(--vermelho); }
+.forn-add-row { display:flex; gap:8px; }
+.forn-add-row input { flex:1; padding:9px 12px; background:var(--bg3); border:1px solid var(--borda); border-radius:7px; font-size:13px; color:var(--texto); outline:none; }
+.forn-add-row input:focus { border-color:var(--azul); }
+.btn-add-forn { background:var(--azul); color:white; border:none; border-radius:7px; padding:9px 18px; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
+
+/* BEBIDAS ESTOQUE */
+.beb-card { background:var(--bg2); border:1px solid var(--borda); border-radius:10px; margin-bottom:12px; overflow:hidden; }
+.beb-cat-titulo { background:var(--bg3); padding:10px 16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:#a78bfa; border-bottom:1px solid var(--borda); display:flex; justify-content:space-between; }
+.beb-item { display:grid; grid-template-columns:1fr 90px 90px 90px 100px; align-items:center; gap:10px; padding:9px 16px; border-bottom:1px solid var(--borda); }
+.beb-item:last-child { border-bottom:none; }
+.beb-item-nome { font-size:13px; font-weight:600; }
+.beb-label { font-size:10px; color:var(--texto-suave); text-align:center; margin-bottom:2px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+.beb-val { text-align:center; font-size:14px; font-weight:800; }
+.beb-val.minimo { color:var(--texto-suave); }
+.beb-val.estoque { color:var(--azul); }
+.beb-val.complemento { color:var(--verde); }
+.beb-val.complemento.negativo { color:var(--texto-suave); }
+.beb-input { width:70px; text-align:center; background:var(--bg3); border:1.5px solid var(--borda); border-radius:6px; padding:5px; font-size:14px; font-weight:700; color:var(--texto); outline:none; }
+.beb-input:focus { border-color:#a78bfa; }
+.beb-input.baixo { border-color:var(--vermelho); background:rgba(239,68,68,.08); }
+.beb-min-input { width:70px; text-align:center; background:transparent; border:1px dashed var(--borda); border-radius:6px; padding:5px; font-size:12px; color:var(--texto-suave); outline:none; }
+.beb-min-input:focus { border-color:var(--azul); color:var(--texto); }
+.beb-header { padding:12px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--borda); }
+.beb-legenda { display:flex; gap:16px; font-size:11px; flex-wrap:wrap; }
+.beb-legenda span { display:flex; align-items:center; gap:4px; color:var(--texto-suave); }
+.beb-add-item { display:flex; gap:8px; padding:10px 16px; border-top:1px solid var(--borda); }
+.beb-add-item input { flex:1; padding:7px 10px; background:var(--bg3); border:1px solid var(--borda); border-radius:6px; font-size:12px; color:var(--texto); outline:none; }
+.beb-add-item input:focus { border-color:#a78bfa; }
+.historico-semana { background:var(--bg2); border:1px solid var(--borda); border-radius:10px; margin-bottom:12px; overflow:hidden; }
+.historico-semana-titulo { background:var(--bg3); color:var(--texto); padding:11px 16px; font-size:12px; font-weight:700; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--borda); }
+
+/* USUÁRIOS */
+.usuario-card { background:var(--bg2); border:1px solid var(--borda); border-radius:8px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.usuario-info .nome { font-size:13px; font-weight:700; }
+.usuario-info .meta { font-size:11px; color:var(--texto-suave); margin-top:2px; }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:200; display:flex; align-items:center; justify-content:center; padding:16px; }
+.modal-box { background:var(--bg2); border:1px solid var(--borda); border-radius:14px; width:100%; max-width:500px; max-height:80vh; overflow-y:auto; }
+.modal-header { background:#25D366; padding:14px 20px; border-radius:14px 14px 0 0; display:flex; justify-content:space-between; align-items:center; }
+.modal-header h3 { font-size:14px; font-weight:700; color:white; }
+.modal-fechar { background:none; border:none; color:white; font-size:22px; cursor:pointer; }
+.modal-body { padding:18px; }
+.msg-preview { background:var(--bg3); border:1px solid var(--borda); border-radius:8px; padding:14px; font-size:12px; line-height:1.7; white-space:pre-wrap; font-family:monospace; color:var(--texto); margin-bottom:12px; max-height:280px; overflow-y:auto; }
+.btn-copiar { width:100%; padding:11px; background:var(--azul); color:white; border:none; border-radius:7px; font-size:13px; font-weight:700; cursor:pointer; margin-bottom:8px; }
+.btn-abrir-wpp { width:100%; padding:11px; background:#25D366; color:white; border:none; border-radius:7px; font-size:13px; font-weight:700; cursor:pointer; margin-bottom:8px; }
+.btn-limpar-modal { width:100%; padding:11px; background:rgba(239,68,68,.15); color:var(--vermelho); border:1px solid rgba(239,68,68,.3); border-radius:7px; font-size:13px; font-weight:700; cursor:pointer; }
+
+/* VAZIO */
+.vazio { text-align:center; padding:50px 20px; color:var(--texto-suave); }
+.vazio .icone { font-size:40px; margin-bottom:10px; }
+.vazio p { font-size:13px; }
+
+/* SEPARADOR */
+.separador { height:1px; background:var(--borda); margin:14px 0; }
+
+/* TOAST */
+.toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--bg3); border:1px solid var(--borda); color:var(--texto); padding:11px 22px; border-radius:8px; font-size:13px; font-weight:600; z-index:9999; opacity:0; transition:opacity .3s; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+.toast.show { opacity:1; }
+
+/* SCROLL */
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--borda); border-radius:3px; }
+
+@media(max-width:700px){
+  .sidebar { display:none; }
+  .tr-detalhe-inner { grid-template-columns:1fr 1fr; }
+  .cards-grid { grid-template-columns:repeat(3,1fr); gap:6px; }
+  .card-stat .num { font-size:20px; }
+  .form-row { grid-template-columns:1fr; }
+  thead th:nth-child(3), td:nth-child(3) { display:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="tela-login">
+  <div class="login-box">
+    <div class="login-logo">
+      <span class="emoji">🍽️</span>
+      <h1>Gestão de Pedidos</h1>
+      <p>La Traviata · Savá · Osteria</p>
+    </div>
+    <div class="form-group">
+      <label>Usuário</label>
+      <input type="text" id="input-usuario" placeholder="seu.usuario" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <input type="password" id="input-senha" placeholder="••••••" autocomplete="current-password">
+    </div>
+    <button class="btn-login" onclick="fazerLogin()">Entrar</button>
+    <div class="login-erro" id="login-erro">Usuário ou senha incorretos.</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-brand">GESTÃO<span>.</span>PEDIDOS</div>
+      <div class="topbar-nav" id="topbar-nav"></div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-tema" id="btn-tema" onclick="alternarTema()" title="Alternar tema">🌙</button>
+      <span class="topbar-usuario" id="topbar-usuario"></span>
+      <button class="btn-sair" onclick="sair()">Sair</button>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div class="app-body">
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar"></div>
+
+    <!-- CONTEÚDO -->
+    <div class="content">
+
+      <!-- PAINEL GESTOR -->
+      <div class="tela" id="tela-painel-gestor">
+        <div id="bloco-solicitacoes-dia" style="display:none;margin-bottom:14px">
+          <div id="lista-solicitacoes"></div>
+        </div>
+        <div class="cards-grid">
+          <div class="card-stat pendente"><div class="num" id="cnt-pendente">0</div><div class="label">Pendentes</div></div>
+          <div class="card-stat cotado"><div class="num" id="cnt-cotado">0</div><div class="label">Cotados</div></div>
+          <div class="card-stat comprado"><div class="num" id="cnt-comprado">0</div><div class="label">Comprados</div></div>
+        </div>
+        <div class="tabela-wrapper">
+          <div class="tabela-toolbar">
+            <span class="tabela-count" id="tabela-count">0 pedido(s)</span>
+            <div class="tabela-acoes-dir">
+              <button class="btn btn-warning" onclick="arquivarComprados()">📦 Arquivar Comprados</button>
+              <button class="btn btn-ghost" onclick="arquivarTodos()">📦 Arquivar Tudo</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr>
+                <th>Unidade</th><th>Item</th><th>Categoria</th>
+                <th>Qtd Pedida</th><th>Qtd Real</th><th>Fornecedor</th>
+                <th>Preço Unit.</th><th>Total Real</th><th>Status</th><th>Data</th><th></th>
+              </tr></thead>
+              <tbody id="tbody-pedidos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- NOVO PEDIDO -->
+      <div class="tela" id="tela-novo-pedido">
+        <div class="dia-sugerido" id="dia-sugerido">
+          <h3 id="dia-titulo"></h3>
+          <p id="dia-msg"></p>
+        </div>
+
+        <div id="bloco-solicitar-dia" style="display:none">
+          <div class="form-card" style="border-color:rgba(245,158,11,.3)">
+            <h3>📅 Solicitar Mudança de Dia</h3>
+            <div class="form-row">
+              <div class="campo"><label>Unidade</label>
+                <select id="sd-unidade">
+                  <option value="">Selecione...</option>
+                  <option>La Traviata</option><option>Savá</option>
+                  <option>Osteria</option><option>Produção</option><option>Bebidas</option>
+                </select>
+              </div>
+              <div class="campo"><label>Nova data</label><input type="date" id="sd-data"></div>
+            </div>
+            <div class="form-row full">
+              <div class="campo"><label>Motivo</label><input type="text" id="sd-motivo" placeholder="Ex: Feriado na terça"></div>
+            </div>
+            <button class="btn-enviar" style="background:var(--amarelo);color:#000" onclick="solicitarMudancaDia()">📨 Enviar Solicitação</button>
+          </div>
+        </div>
+        <button class="btn btn-ghost" style="margin-bottom:12px;font-size:12px" onclick="toggleBlocoSolicitar()">📅 Solicitar mudança de dia</button>
+
+        <div class="form-card" style="padding:12px 16px;margin-bottom:12px">
+          <div class="form-row" style="margin:0;align-items:flex-end">
+            <div class="campo" style="margin:0">
+              <label>Unidade</label>
+              <select id="f-estab" onchange="renderListaChecklist()">
+                <option value="">Selecione a unidade...</option>
+                <option value="La Traviata">🍝 La Traviata</option>
+                <option value="Savá">🌿 Savá</option>
+                <option value="Osteria">🫒 Osteria</option>
+                <option value="Produção">👨‍🍳 Produção</option>
+                <option value="Bebidas">🍷 Bebidas (estoque)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="lista-checklist"></div>
+      </div>
+
+      <!-- MEUS PEDIDOS -->
+      <div class="tela" id="tela-meus-pedidos">
+        <div id="lista-meus-pedidos"></div>
+      </div>
+
+      <!-- FORNECEDORES -->
+      <div class="tela" id="tela-fornecedores">
+        <div id="forn-conteudo"></div>
+      </div>
+
+      <!-- HISTÓRICO -->
+      <div class="tela" id="tela-historico">
+        <div class="secao-header" style="margin-bottom:14px">
+          <div class="secao-titulo">Histórico de Pedidos</div>
+          <button class="btn btn-danger" onclick="limparHistorico()">🗑️ Limpar histórico</button>
+        </div>
+        <div id="lista-historico"></div>
+      </div>
+
+      <!-- BEBIDAS GESTOR -->
+      <div class="tela" id="tela-bebidas">
+        <div id="bebidas-conteudo"></div>
+      </div>
+
+      <!-- USUÁRIOS -->
+      <div class="tela" id="tela-usuarios">
+        <div class="form-card">
+          <h3>➕ Novo Usuário</h3>
+          <div class="form-row">
+            <div class="campo"><label>Nome Completo</label><input type="text" id="nu-nome" placeholder="Ex: João Silva"></div>
+            <div class="campo"><label>Usuário (login)</label><input type="text" id="nu-user" placeholder="joao.silva"></div>
+          </div>
+          <div class="form-row">
+            <div class="campo"><label>Senha</label><input type="password" id="nu-senha" placeholder="••••••"></div>
+            <div class="campo"><label>Perfil</label>
+              <select id="nu-perfil">
+                <option value="funcionario">Funcionário</option>
+                <option value="gestor">Gestor</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn-enviar" onclick="criarUsuario()">Criar Usuário</button>
+        </div>
+        <div id="lista-usuarios"></div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /app-body -->
+</div><!-- /app -->
+
+<div class="toast" id="toast"></div>
+<script>
+// ══════════════════════════════════════════
+// CATÁLOGO
+// ══════════════════════════════════════════
+const CATALOGO = {
+  "La Traviata": {
+    "Proteínas": ["Filé Mignon","Peito de Frango","Chorizo","Paleta","Lagarto","Ossobuco","Coxão mole","Salmão / Peixe","Camarão","Filé de tilapia","Torresmo","Ovos Brancos","Bacon manta","Linguiça artesanal"],
+    "Mercearia": ["Açucar cristal","Arroz Agulhinha","Arroz integral","Alcaparras","Aceto balsamico","Açucar sache","Adoçante liquido","Açucar mascavo","Açucar refinado","Azeite ex virgem","Azeite produção","Bicabornato","Café em pó","Catchup 1L","Catchup sache","Chocolate 1/2 amargo","Chocolate em pó 50%","Coloral","Ervilha congelada","Farinha de Trigo","Farinha panko","Farinha de rosca","Feijão vermelho","Fermento fresco","Folha de louro","Funghi seco","Óleo de algodão","Óleo de soja","Maizena","Mel","Mostarda","Molho Shoyo","Creme de leite","Essência baunilha","Nutella","Paprica doce","Paprica picante","Pimenta calabresa","Pimenta malagueta","Pimenta do reino","Pimenta tabasco","Sal grosso","Sal refinado","Sal sache","Uvas passas preta","Vinagre maçã","Nozes inteira","Amêndoa s/ casca","Batata trad 9mm","Batata sure 7mm","Batata crinkle","Semolina","Tomate pelatti","Tomate seco","Risoto Arborio","Vinho tinto cozinha","Vinho branco cozinha","Azeitona preta","Leite Integral"],
+    "Laticínios": ["Queijo Mozzarela","Manteiga sem sal","Cream Cheese","Queijo parmesão","Queijo prato","Requeijão bisnaga","Queijo gorgonzola","Queijo brie","Mascarpone","Creme de leite fresco"],
+    "Embutidos": ["Presunto","Calabresa Fatiada","Presunto parma","Salame italiano","Pepperoni Fatiado"],
+    "Sorvete": ["Sorvete de creme"],
+    "Cogumelos": ["Paris","Funghi seco"],
+    "Pizzaria — Queijos": ["Mozzarela búfala","Burrata","Requeijão de raspa","Catupiry","Gorgonzola","Brie","Mascarpone","Ricota","Cream cheese"],
+    "Pizzaria — Frios": ["Pepperoni","Presunto parma","Presunto","Calabresa","Salame","Alici (anchovas)","Bacon"],
+    "Pizzaria — Hortifruti": ["Tomate","Cebola roxa","Rúcula","Manjericão fresco","Alho","Abobrinha","Pimentão"],
+    "Pizzaria — Massas": ["Fermento","Farinha de trigo","Farinha de semolina","Focaccia"],
+    "Pizzaria — Conservas": ["Azeitona preta","Alcaparras","Tomate pelatti","Tomate seco","Geleia de jabuticaba","Azeite extra virgem","Molho de tomate"],
+    "Pizzaria — Embalagens": ["Caixa de pizza P","Caixa de pizza M","Caixa de pizza G","Papel manteiga"],
+    "Descartáveis / Limpeza": ["Água sanitaria","Álcool Galão","Desincrustante","Cloro","Detergente","Limpa aluminio","Sabonete liquido","Pano de chão","Perfex","Saco de lixo","Bobina plastica 20x35","Bobina plastica 30x40","Bobina plastica 40x60","Forma alumin 1000","Forma alumin 500","Bandeja G695","Galvonatec 302","Galvonatec 306","Pote c/ lacre 1000","Pote 1kg","Pote 500g","Pote 250g","Guardanapos","Papel toalha","Papel toalha social","Papel higiênico rolo","Luva nitrilica","Esponja dupla face","Esponja de fibra","Multiuso","Papel aluminio","Saco 12x24","Saco 16x32","Copo de café 50ml","Pazinha de sorvete","Sacola plastica","Saco Vacuo 36x42","Saco Vacuo","Copo 400ml","Desinfetante"]
+  },
+  "Savá": {
+    "Proteínas": ["Blend bovino","Peito de Frango","Filé de tilapia","Bacon manta"],
+    "Laticínios": ["Leite integral","Queijo prato","Queijo gorgonzola","Manteiga","Mozzarella","Requeijão bisnaga","Parmesão","Cream cheese","Creme leite fresco"],
+    "Cogumelos": ["Paris"],
+    "Mercearia": ["Arroz integral","Azeite","Açucar mascavo","Azeitona preta","Alcaparras","Batata trad 9mm","Batata sure 7mm","Batata crinkle","Farinha de rosca","Café solúvel","Óleo de algodão","Óleo de soja","Catchup 1L","Grão de bico","Lentilha","Farinha panko","Shoyo","Vinagre","Pimenta malagueta","Paprica doce","Paprica picante","Pimenta do reino","Pimenta calabresa","Mel","Mostarda","Sal refinado"]
+  },
+  "Osteria": {
+    "Proteínas": ["Filé Mignon","Filé","Peito de Frango","Chorizo","Paleta","Lagarto","Ossobuco","Coxão mole","Costela","Fraldinha","Salmão / Peixe","Camarão","Filé de tilapia","Bacalhau","Polvo","Lula","Torresmo","Ovos Brancos","Bacon manta","Linguiça artesanal","Pancetta"],
+    "Laticínios": ["Creme de leite fresco","Queijo Boursin","Manteiga","Manteiga sem sal","Mascarpone","Mussarela","Queijo Mozzarela","Queijo búfala","Cream Cheese","Queijo parmesão","Queijo prato","Queijo pecorino","Requeijão bisnaga","Queijo gorgonzola","Queijo brie","Queijo ricota","Burrata","Creme de leite","Leite integral"],
+    "Mercearia": ["Farinha Panco","Farinha de trigo","Farinha semolina","Óleo","Óleo Palma balde","Óleo de algodão","Óleo de soja","Flor de sal","Sal grosso","Sal refinado","Sal sache","Vinagre maçã","Aceto balsamico","Leite integral","Gergelim branco","Gergelim preto","Doce de leite","Tartufo","Chocolate ao leite","Chocolate 1/2 amargo","Chocolate em pó 50%","Açucar cristal","Açucar refinado","Açucar mascavo","Açucar sache","Arroz Agulhinha","Arroz integral","Arroz arborio","Alcaparras","Açucar de confeiteiro","Azeite ex virgem","Azeite produção","Bicabornato","Café em pó","Café solúvel","Catchup 1L","Coloral","Ervilha congelada","Farinha panko","Farinha de rosca","Feijão vermelho","Fermento fresco","Fermento seco","Folha de louro","Funghi seco","Maizena","Mel","Mostarda","Molho Shoyo","Essência baunilha","Nutella","Paprica doce","Paprica picante","Pimenta calabresa","Pimenta malagueta","Pimenta do reino","Pimenta tabasco","Uvas passas preta","Nozes inteira","Amêndoa s/ casca","Pinhão","Batata trad 9mm","Batata sure 7mm","Batata crinkle","Semolina","Tomate pelatti","Tomate seco","Tomate cereja","Risoto Arborio","Vinho tinto cozinha","Vinho branco cozinha","Azeitona preta","Azeitona verde","Geleia de frutas","Tahine","Shoyu"],
+    "Embutidos": ["Presunto","Presunto cru","Calabresa Fatiada","Presunto parma","Salame italiano","Pepperoni Fatiado","Mortadela","Copa","Nduja","Speck"],
+    "Hortifruti": ["Alho","Cebola","Cebola roxa","Tomate","Tomate cereja","Limão","Laranja","Manjericão fresco","Rúcula","Salsinha","Cebolinha","Alecrim","Tomilho","Sálvia","Abobrinha","Berinjela","Pimentão vermelho","Pimentão amarelo","Aspargo","Espinafre","Radicchio","Batata","Batata doce","Cenoura","Beterraba"],
+    "Sorvete": ["Sorvete de creme","Sorvete de banana"],
+    "Cogumelos": ["Paris","Funghi seco","Shiitake","Portobello","Shimeji","Trufas"],
+    "Descartáveis / Limpeza": ["Bobina picotada p","Perfex","Água sanitária 5L","Detergente 5L","Desinfetante 5L","Álcool 70","Esponja amarela","Esponja dupla face","Papel toalha interfolhado","Papel toalha","Papel higiênico rolo","Sabão em pó","Sabonete liquido","Pote 01kg","Pote 500g","Pote 250g","Fósforo","Embalagem g302","Embalagem D5","Palito dente","Pano de chão","Saco de lixo p","Saco de lixo g","Luva nitrilica","Papel aluminio","Multiuso","Cloro","Saco 12x24","Saco 16x32","Guardanapos","Sacola plastica","Copo descartável","Desincrustante","Limpa inox"],
+    "Bebidas — Cervejas": ["Cerveja long neck","Cerveja lata 350ml","Cerveja garrafa 600ml","Heineken long neck","Verace long neck"],
+    "Bebidas — Vinhos": ["Vinho tinto seco","Vinho branco seco","Vinho rosé","Espumante","Vermute"],
+    "Bebidas — Destilados": ["Vodka","Whisky","Gin","Cachaça","Rum","Aperol"],
+    "Bebidas — Refrigerantes": ["Coca-Cola lata","Coca-Cola 2L","Coca Zero","Guaraná","Água com gás","Água s/ gás","Tônica","Soda limonada"],
+    "Bebidas — Sucos / Outros": ["Suco de laranja","Suco caixinha","Red Bull / energético","Leite de coco","Monim tangerina","Monim maçã"]
+  },
+  "Produção": {
+    "Proteínas": ["Filé Mignon","Peito de Frango","Chorizo","Paleta","Lagarto","Ossobuco","Coxão mole","Salmão / Peixe","Camarão","Filé de tilapia","Torresmo","Ovos Brancos","Bacon manta","Linguiça artesanal"],
+    "Mercearia": ["Açucar cristal","Arroz Agulhinha","Arroz integral","Alcaparras","Aceto balsamico","Açucar sache","Adoçante liquido","Açucar mascavo","Açucar refinado","Azeite ex virgem","Azeite produção","Bicabornato","Café em pó","Catchup 1L","Catchup sache","Chocolate 1/2 amargo","Chocolate em pó 50%","Coloral","Ervilha congelada","Farinha de Trigo","Farinha panko","Farinha de rosca","Feijão vermelho","Fermento fresco","Folha de louro","Funghi seco","Óleo de algodão","Óleo de soja","Maizena","Mel","Mostarda","Molho Shoyo","Creme de leite","Essência baunilha","Nutella","Paprica doce","Paprica picante","Pimenta calabresa","Pimenta malagueta","Pimenta do reino","Pimenta tabasco","Sal grosso","Sal refinado","Sal sache","Uvas passas preta","Vinagre maçã","Nozes inteira","Amêndoa s/ casca","Batata trad 9mm","Batata sure 7mm","Batata crinkle","Semolina","Tomate pelatti","Tomate seco","Risoto Arborio","Vinho tinto cozinha","Vinho branco cozinha","Azeitona preta","Leite Integral"],
+    "Laticínios": ["Queijo Mozzarela","Manteiga sem sal","Cream Cheese","Queijo parmesão","Queijo prato","Requeijão bisnaga","Queijo gorgonzola","Queijo brie","Mascarpone","Creme de leite fresco"],
+    "Embutidos": ["Presunto","Calabresa Fatiada","Presunto parma","Salame italiano","Pepperoni Fatiado"],
+    "Sorvete": ["Sorvete de creme"],
+    "Cogumelos": ["Paris","Funghi seco"],
+    "Descartáveis / Limpeza": ["Água sanitaria","Álcool Galão","Desincrustante","Cloro","Detergente","Limpa aluminio","Sabonete liquido","Pano de chão","Perfex","Saco de lixo","Bobina plastica 20x35","Bobina plastica 30x40","Bobina plastica 40x60","Forma alumin 1000","Forma alumin 500","Bandeja G695","Galvonatec 302","Galvonatec 306","Pote c/ lacre 1000","Pote 1kg","Pote 500g","Pote 250g","Guardanapos","Papel toalha","Papel toalha social","Papel higiênico rolo","Luva nitrilica","Esponja dupla face","Esponja de fibra","Multiuso","Papel aluminio","Saco 12x24","Saco 16x32","Copo de café 50ml","Pazinha de sorvete","Sacola plastica","Saco Vacuo 36x42","Saco Vacuo","Copo 400ml","Desinfetante"]
+  },
+  "Bebidas": {
+    "Cervejas": ["Cerveja long neck","Cerveja lata 350ml","Cerveja garrafa 600ml","Heineken long neck","Verace long neck"],
+    "Vinhos": ["Vinho tinto seco","Vinho branco seco","Vinho rosé","Espumante","Vermute"],
+    "Destilados": ["Vodka","Whisky","Gin","Cachaça","Rum","Aperol"],
+    "Refrigerantes": ["Coca-Cola lata","Coca-Cola 2L","Coca Zero","Guaraná","Água com gás","Água s/ gás","Tônica","Soda limonada"],
+    "Sucos / Outros": ["Suco de laranja","Suco caixinha","Red Bull / energético","Leite de coco","Monim tangerina","Monim maçã"]
+  }
+};
+
+const COR_UNIDADE = {
+  "La Traviata": "#1F3864",
+  "Savá": "#1E6B3C",
+  "Osteria": "#C0392B",
+  "Produção": "#7D5A00",
+  "Bebidas": "#7030A0"
+};
+
+const ESTOQUE_MINIMO = {
+  "Cerveja long neck":      12,
+  "Cerveja lata 350ml":     24,
+  "Cerveja garrafa 600ml":  12,
+  "Heineken long neck":     48,
+  "Verace long neck":       48,
+  "Vinho tinto seco":        6,
+  "Vinho branco seco":       6,
+  "Vinho rosé":              4,
+  "Espumante":               4,
+  "Vermute":                 2,
+  "Vodka":                   2,
+  "Whisky":                  2,
+  "Gin":                     2,
+  "Cachaça":                 2,
+  "Rum":                     2,
+  "Aperol":                  2,
+  "Coca-Cola lata":         24,
+  "Coca-Cola 2L":           12,
+  "Coca Zero":              12,
+  "Guaraná":                12,
+  "Água com gás":           12,
+  "Água s/ gás":            12,
+  "Tônica":                 12,
+  "Soda limonada":           6,
+  "Suco de laranja":         6,
+  "Suco caixinha":          12,
+  "Red Bull / energético":   6,
+  "Leite de coco":           4,
+  "Monim tangerina":         3,
+  "Monim maçã":              3
+};
+
+const SUGESTAO_DIA = {
+  2: { unidades: ["Savá","Osteria"], msg: "Terça-feira — Savá + Osteria + Bebidas" },
+  5: { unidades: ["La Traviata","Produção"], msg: "Sexta-feira — La Traviata + Produção" }
+};
+
+// ══════════════════════════════════════════
+// STORAGE
+// ══════════════════════════════════════════
+function getUsuarios() {
+  const u = localStorage.getItem('gp_usuarios');
+  if (u) return JSON.parse(u);
+  const padrao = [
+    { nome: "Waldeir", usuario: "waldeir", senha: "admin123", perfil: "gestor" },
+    { nome: "Funcionário 1", usuario: "func1", senha: "func123", perfil: "funcionario" }
+  ];
+  localStorage.setItem('gp_usuarios', JSON.stringify(padrao));
+  return padrao;
+}
+function salvarUsuarios(u) { localStorage.setItem('gp_usuarios', JSON.stringify(u)); }
+function getPedidos() { const p = localStorage.getItem('gp_pedidos'); return p ? JSON.parse(p) : []; }
+function salvarPedidos(p) { localStorage.setItem('gp_pedidos', JSON.stringify(p)); }
+function getSolicitacoes() { const s = localStorage.getItem('gp_solicitacoes'); return s ? JSON.parse(s) : []; }
+function salvarSolicitacoes(s) { localStorage.setItem('gp_solicitacoes', JSON.stringify(s)); }
+function getHistorico() { const h = localStorage.getItem('gp_historico'); return h ? JSON.parse(h) : []; }
+function salvarHistorico(h) { localStorage.setItem('gp_historico', JSON.stringify(h)); }
+
+// ══════════════════════════════════════════
+// ESTADO
+// ══════════════════════════════════════════
+let usuarioAtual = null;
+let filtroAtivo = "Todos";
+
+// ══════════════════════════════════════════
+// LOGIN
+// ══════════════════════════════════════════
+document.getElementById('input-senha').addEventListener('keydown', e => { if(e.key==='Enter') fazerLogin(); });
+document.getElementById('input-usuario').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('input-senha').focus(); });
+
+function fazerLogin() {
+  const u = document.getElementById('input-usuario').value.trim().toLowerCase();
+  const s = document.getElementById('input-senha').value;
+  const match = getUsuarios().find(x => x.usuario.toLowerCase()===u && x.senha===s);
+  if (!match) { document.getElementById('login-erro').style.display='block'; return; }
+  usuarioAtual = match;
+  document.getElementById('tela-login').style.display='none';
+  document.getElementById('app').style.display='block';
+  iniciarApp();
+}
+
+function sair() {
+  usuarioAtual = null;
+  document.getElementById('tela-login').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('input-usuario').value='';
+  document.getElementById('input-senha').value='';
+  document.getElementById('login-erro').style.display='none';
+}
+
+// ══════════════════════════════════════════
+// INICIAR
+// ══════════════════════════════════════════
+let telaAtiva = '';
+let cbNav = null;
+
+function iniciarApp() {
+  const hoje = new Date();
+  const dias = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  document.getElementById('topbar-usuario').textContent =
+    `${usuarioAtual.nome.split(' ')[0]} · ${dias[hoje.getDay()]} ${hoje.toLocaleDateString('pt-BR')}`;
+  document.getElementById('app').classList.add('ativo');
+
+  if (usuarioAtual.perfil === 'funcionario') {
+    const abas = [
+      { id:'tela-novo-pedido', label:'➕ Novo Pedido', icon:'📋' },
+      { id:'tela-meus-pedidos', label:'📦 Meus Pedidos', icon:'📦' }
+    ];
+    cbNav = (id) => {
+      if(id==='tela-meus-pedidos') renderMeusPedidos();
+      if(id==='tela-novo-pedido') montarDiaSugerido();
+    };
+    montarTopNav(abas);
+    montarSidebarFuncionario();
+    navegarPara('tela-novo-pedido');
+    montarDiaSugerido();
+  } else {
+    const solPendentes = getSolicitacoes().filter(s=>s.status==='pendente').length;
+    const abas = [
+      { id:'tela-painel-gestor', label:'📊 Painel', notif: solPendentes },
+      { id:'tela-fornecedores', label:'🏪 Fornecedores' },
+      { id:'tela-bebidas', label:'🍷 Bebidas' },
+      { id:'tela-historico', label:'📦 Histórico' },
+      { id:'tela-usuarios', label:'👥 Usuários' }
+    ];
+    cbNav = (id) => {
+      if(id==='tela-painel-gestor') renderPainelGestor();
+      if(id==='tela-historico') renderHistorico();
+      if(id==='tela-usuarios') renderUsuarios();
+      if(id==='tela-fornecedores') renderFornecedores();
+      if(id==='tela-bebidas') renderBebidasGestor();
+      if(id==='tela-novo-pedido') montarDiaSugerido();
+    };
+    montarTopNav(abas);
+    montarSidebarGestor();
+    navegarPara('tela-painel-gestor');
+    renderPainelGestor();
+  }
+}
+
+function montarTopNav(abas) {
+  const nav = document.getElementById('topbar-nav');
+  nav.innerHTML = '';
+  abas.forEach((a, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'topbar-tab' + (i===0?' active':'');
+    btn.id = 'topnav-'+a.id;
+    const notif = a.notif ? `<span class="notif-badge">${a.notif}</span>` : '';
+    btn.innerHTML = a.label + notif;
+    btn.onclick = () => navegarPara(a.id);
+    nav.appendChild(btn);
+  });
+}
+
+function montarSidebarGestor() {
+  const pedidos = getPedidos();
+  const unidades = ['La Traviata','Savá','Osteria','Produção'];
+  const cores = { 'La Traviata':'#4f7ef8','Savá':'#22c55e','Osteria':'#ef4444','Produção':'#f59e0b' };
+  const statusList = [
+    { label:'Todos', filtro:'Todos' },
+    { label:'Pendentes', filtro:'Pendente', cor:'#f97316' },
+    { label:'Cotados', filtro:'Cotado', cor:'#f59e0b' },
+    { label:'Comprados', filtro:'Comprado', cor:'#22c55e' },
+  ];
+
+  let html = `
+    <div class="sidebar-section">
+      <div class="sidebar-label">Unidades</div>
+      <button class="sidebar-item active" id="sf-Todos" onclick="setSidebarFiltro('Todos')">
+        <span>Todas</span>
+        <span class="sidebar-count">${pedidos.length}</span>
+      </button>
+      ${unidades.map(u => `
+        <button class="sidebar-item" id="sf-${u.replace(/ /g,'_')}" onclick="setSidebarFiltro('${u}')">
+          <span style="display:flex;align-items:center;gap:7px">
+            <span class="sidebar-dot" style="background:${cores[u]}"></span>${u}
+          </span>
+          <span class="sidebar-count">${pedidos.filter(p=>p.estab===u).length}</span>
+        </button>`).join('')}
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Status</div>
+      ${statusList.map(s => `
+        <button class="sidebar-item" id="sf-${s.filtro}" onclick="setSidebarFiltro('${s.filtro}')">
+          <span style="display:flex;align-items:center;gap:7px">
+            ${s.cor?`<span class="sidebar-dot" style="background:${s.cor}"></span>`:''}${s.label}
+          </span>
+          <span class="sidebar-count">${s.filtro==='Todos'?pedidos.length:pedidos.filter(p=>p.status===s.filtro).length}</span>
+        </button>`).join('')}
+    </div>`;
+  document.getElementById('sidebar').innerHTML = html;
+}
+
+function montarSidebarFuncionario() {
+  document.getElementById('sidebar').innerHTML = `
+    <div class="sidebar-section">
+      <div class="sidebar-label">Unidades</div>
+      ${['La Traviata','Savá','Osteria','Produção'].map(u=>`
+        <button class="sidebar-item" onclick="document.getElementById('f-estab').value='${u}';renderListaChecklist();navegarPara('tela-novo-pedido')">
+          <span>${u}</span>
+        </button>`).join('')}
+      <button class="sidebar-item" onclick="document.getElementById('f-estab').value='Bebidas';renderListaChecklist();navegarPara('tela-novo-pedido')">
+        <span>🍷 Bebidas (estoque)</span>
+      </button>
+    </div>`;
+}
+
+function setSidebarFiltro(filtro) {
+  filtroAtivo = filtro;
+  document.querySelectorAll('.sidebar-item').forEach(b=>b.classList.remove('active'));
+  const el = document.getElementById('sf-'+filtro.replace(/ /g,'_'));
+  if(el) el.classList.add('active');
+  navegarPara('tela-painel-gestor');
+  renderPainelGestor();
+}
+
+function navegarPara(id) {
+  telaAtiva = id;
+  document.querySelectorAll('.tela').forEach(t=>t.classList.remove('ativa'));
+  document.getElementById(id).classList.add('ativa');
+  // Atualizar topbar
+  document.querySelectorAll('.topbar-tab').forEach(b=>b.classList.remove('active'));
+  const btn = document.getElementById('topnav-'+id);
+  if(btn) btn.classList.add('active');
+  if(cbNav) cbNav(id);
+}
+
+function mostrarTela(id) { navegarPara(id); }
+function montarNav() {} // deprecated — kept for compat
+
+// ══════════════════════════════════════════
+// DIA SUGERIDO
+// ══════════════════════════════════════════
+function montarDiaSugerido() {
+  const diaSemana = new Date().getDay();
+  const sug = SUGESTAO_DIA[diaSemana];
+  const div = document.getElementById('dia-sugerido');
+  if (!div) return;
+  if (sug) {
+    div.style.display='block';
+    document.getElementById('dia-titulo').textContent = '📅 Pedido esperado hoje';
+    document.getElementById('dia-msg').textContent = sug.msg;
+    const sel = document.getElementById('f-estab');
+    if (sel) { sel.value = sug.unidades[0]; renderListaChecklist(); }
+  } else {
+    div.style.display='none';
+  }
+}
+
+function toggleBlocoSolicitar() {
+  const b = document.getElementById('bloco-solicitar-dia');
+  b.style.display = b.style.display==='none' ? 'block' : 'none';
+}
+
+// ══════════════════════════════════════════
+// CHECKLIST DE PEDIDOS (funcionário)
+// ══════════════════════════════════════════
+function renderListaChecklist() {
+  const estab = document.getElementById('f-estab').value;
+  const div = document.getElementById('lista-checklist');
+  if (!estab || !CATALOGO[estab]) { div.innerHTML=''; return; }
+  // Bebidas usa fluxo de contagem de estoque
+  if (estab === 'Bebidas') { renderChecklistBebidas(); return; }
+
+  const corClass = estab==='Savá' ? 'sv' : estab==='Osteria' ? 'os' : estab==='Produção' ? 'pr' : '';
+  const cats = CATALOGO[estab];
+  let html = `<div class="checklist-resumo"><span>Itens selecionados</span><strong id="cnt-selecionados">0</strong></div>`;
+
+  Object.entries(cats).forEach(([cat, itens]) => {
+    html += `
+      <div class="checklist-categoria">
+        <div class="checklist-cat-titulo ${corClass}" onclick="toggleCat(this)">
+          <span>${cat}</span><span id="cnt-${slugify(cat)}">0 itens</span>
+        </div>
+        <div class="checklist-items">
+          ${itens.map(item => `
+            <div class="checklist-item">
+              <span class="checklist-item-nome">${item}</span>
+              <div class="checklist-qtd-wrap">
+                <button class="qtd-btn" onclick="ajustarQtd('${slugify(estab+cat+item)}',-1)">−</button>
+                <input class="qtd-input" id="qtd-${slugify(estab+cat+item)}"
+                  type="number" min="0" value=""
+                  placeholder="0"
+                  data-estab="${estab}" data-cat="${cat}" data-item="${item}"
+                  oninput="atualizarContadores()"
+                  onfocus="this.select()">
+                <button class="qtd-btn" onclick="ajustarQtd('${slugify(estab+cat+item)}',1)">+</button>
+              </div>
+              <input class="checklist-item-obs" type="text" placeholder="obs..."
+                id="obs-${slugify(estab+cat+item)}">
+            </div>`).join('')}
+        </div>
+      </div>`;
+  });
+
+  // Botão fixo no final da lista
+  html += `
+    <div style="position:sticky;bottom:0;padding:14px 0 6px;background:linear-gradient(to bottom,transparent,var(--bg) 50%);z-index:50;margin-top:8px">
+      <button class="btn-enviar" id="btn-enviar-fixo" onclick="enviarChecklist()" style="box-shadow:0 4px 20px rgba(0,0,0,0.3)">
+        ✅ Enviar Pedido — <span id="cnt-enviar-btn">0</span> item(s)
+      </button>
+    </div>`;
+
+  div.innerHTML = html;
+  // Rolar ao topo para o funcionário ver o início da lista
+  const content = document.querySelector('.content');
+  if (content) content.scrollTop = 0;
+}
+
+function slugify(str) {
+  return str.replace(/[^a-zA-Z0-9]/g, '_');
+}
+
+function ajustarQtd(id, delta) {
+  const input = document.getElementById('qtd-'+id);
+  if (!input) return;
+  const val = parseInt(input.value)||0;
+  const novo = Math.max(0, val+delta);
+  input.value = novo || '';
+  input.classList.toggle('ativo', novo > 0);
+  atualizarContadores();
+}
+
+function atualizarContadores() {
+  const inputs = document.querySelectorAll('.qtd-input');
+  let total = 0;
+  const porCat = {};
+  inputs.forEach(inp => {
+    const v = parseInt(inp.value)||0;
+    inp.classList.toggle('ativo', v>0);
+    if (v>0) {
+      total++;
+      const cat = inp.dataset.cat;
+      porCat[cat] = (porCat[cat]||0)+1;
+    }
+  });
+
+  // Atualizar contador do topo
+  const cnt = document.getElementById('cnt-selecionados');
+  if (cnt) cnt.textContent = total;
+
+  // Atualizar botão do final — texto completo para clareza
+  const cntBtn = document.getElementById('cnt-enviar-btn');
+  if (cntBtn) {
+    cntBtn.textContent = total;
+    const btnFinal = cntBtn.closest('button');
+    if (btnFinal) {
+      btnFinal.style.background = total > 0 ? '#1E6B3C' : '#9CA3AF';
+    }
+  }
+
+  // Atualizar contadores por categoria (ignorar ids reservados)
+  const reservados = ['cnt-selecionados','cnt-enviar-btn'];
+  Object.entries(porCat).forEach(([cat, n]) => {
+    const el = document.getElementById('cnt-'+slugify(cat));
+    if (el && !reservados.includes(el.id)) el.textContent = n+' item(s)';
+  });
+  document.querySelectorAll('[id^="cnt-"]').forEach(el => {
+    if (!reservados.includes(el.id) && !Object.keys(porCat).some(c=>slugify(c)===el.id.replace('cnt-','')))
+      el.textContent = '0 itens';
+  });
+}
+
+function toggleCat(el) {
+  const items = el.nextElementSibling;
+  items.style.display = items.style.display==='none' ? '' : 'none';
+}
+
+function enviarChecklist() {
+  const estab = document.getElementById('f-estab').value;
+  if (!estab) { mostrarToast('⚠️ Selecione a unidade primeiro.'); return; }
+  const inputs = document.querySelectorAll('.qtd-input');
+  const pedidos = getPedidos();
+  const mapa = getMapaFornecedores(); // memória de fornecedores
+  let count = 0;
+  const hoje = new Date();
+  inputs.forEach(inp => {
+    const v = parseInt(inp.value)||0;
+    if (v > 0) {
+      const obsEl = document.getElementById('obs-'+inp.id.replace('qtd-',''));
+      const chave = inp.dataset.estab + '||' + inp.dataset.item;
+      const fornLembrado = mapa[chave] || '';
+      pedidos.push({
+        id: Date.now()+Math.random(),
+        estab: inp.dataset.estab,
+        cat: inp.dataset.cat,
+        item: inp.dataset.item,
+        qtd: v,
+        formato: '',
+        fornecedorSug: '',
+        obs: obsEl ? obsEl.value : '',
+        usuario: usuarioAtual.usuario,
+        nomeUsuario: usuarioAtual.nome,
+        data: hoje.toLocaleDateString('pt-BR'),
+        dataISO: hoje.toISOString(),
+        status: fornLembrado ? 'Cotado' : 'Pendente',
+        preco: '',
+        fornecedorEscolhido: fornLembrado,
+        dataCompra: ''
+      });
+      count++;
+    }
+  });
+  if (!count) { mostrarToast('⚠️ Nenhum item com quantidade preenchida.'); return; }
+  salvarPedidos(pedidos);
+
+  // Mostrar tela de confirmação antes de redirecionar
+  const div = document.getElementById('lista-checklist');
+  div.innerHTML = `
+    <div style="text-align:center;padding:48px 24px;background:var(--bg2);border-radius:12px;border:1px solid var(--borda)">
+      <div style="font-size:56px;margin-bottom:16px">✅</div>
+      <div style="font-size:20px;font-weight:800;color:var(--verde);margin-bottom:8px">${count} item(s) enviado(s)!</div>
+      <div style="font-size:13px;color:var(--texto-suave);margin-bottom:24px">Pedido de <strong>${estab}</strong> registrado em ${hoje.toLocaleDateString('pt-BR')}</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="navegarPara('tela-meus-pedidos');filtroAtivo='Todos';renderMeusPedidos()">
+          📋 Ver meus pedidos
+        </button>
+        <button class="btn btn-ghost" onclick="document.getElementById('f-estab').value='';document.getElementById('lista-checklist').innerHTML=''">
+          ➕ Novo pedido
+        </button>
+      </div>
+    </div>`;
+
+  // Rolar para o topo do conteúdo
+  document.querySelector('.content').scrollTop = 0;
+  mostrarToast(`✅ ${count} item(s) enviado(s)!`);
+}
+
+// ══════════════════════════════════════════
+// SOLICITAR MUDANÇA DE DIA
+// ══════════════════════════════════════════
+function solicitarMudancaDia() {
+  const unidade = document.getElementById('sd-unidade').value;
+  const data = document.getElementById('sd-data').value;
+  const motivo = document.getElementById('sd-motivo').value;
+  if (!unidade||!data||!motivo) { mostrarToast('⚠️ Preencha todos os campos.'); return; }
+  const sols = getSolicitacoes();
+  sols.push({
+    id: Date.now(), unidade, data, motivo,
+    usuario: usuarioAtual.usuario,
+    nomeUsuario: usuarioAtual.nome,
+    dataISO: new Date().toISOString(),
+    status: 'pendente'
+  });
+  salvarSolicitacoes(sols);
+  document.getElementById('sd-unidade').value='';
+  document.getElementById('sd-data').value='';
+  document.getElementById('sd-motivo').value='';
+  document.getElementById('bloco-solicitar-dia').style.display='none';
+  mostrarToast('📨 Solicitação enviada ao gestor!');
+}
+
+// ══════════════════════════════════════════
+// MEUS PEDIDOS
+// ══════════════════════════════════════════
+function renderMeusPedidos() {
+  const pedidos = getPedidos().filter(p=>p.usuario===usuarioAtual.usuario);
+  const filtros = ['Todos','Pendente','Cotado','Comprado'];
+  const divF = document.getElementById('filtros-meus');
+  divF.innerHTML='';
+  filtros.forEach(f=>{
+    const btn=document.createElement('button');
+    btn.className='filtro-btn'+(filtroAtivo===f?' active':'');
+    btn.textContent=f;
+    btn.onclick=()=>{ filtroAtivo=f; renderMeusPedidos(); };
+    divF.appendChild(btn);
+  });
+  const filtrados = filtroAtivo==='Todos' ? pedidos : pedidos.filter(p=>p.status===filtroAtivo);
+  filtrados.sort((a,b)=>new Date(b.dataISO)-new Date(a.dataISO));
+  const lista=document.getElementById('lista-meus-pedidos');
+  lista.innerHTML = filtrados.length
+    ? filtrados.map(p=>cartaoPedido(p,false)).join('')
+    : '<div class="vazio"><div class="icone">📭</div><p>Nenhum pedido encontrado.</p></div>';
+}
+
+// ══════════════════════════════════════════
+// PAINEL GESTOR — TABELA
+// ══════════════════════════════════════════
+function renderPainelGestor() {
+  const sols = getSolicitacoes().filter(s=>s.status==='pendente');
+  const blocoSol = document.getElementById('bloco-solicitacoes-dia');
+  if (sols.length) {
+    blocoSol.style.display='block';
+    document.getElementById('lista-solicitacoes').innerHTML = sols.map(s=>`
+      <div class="aviso-card pendente-aprovacao">
+        <div class="aviso-titulo">📅 ${s.nomeUsuario} — ${s.unidade}</div>
+        <div class="aviso-meta">Nova data: <strong>${new Date(s.data+'T12:00:00').toLocaleDateString('pt-BR')}</strong> · Motivo: ${s.motivo}</div>
+        <div class="aviso-acoes">
+          <button class="btn-aprovar" onclick="responderSolicitacao(${s.id},'aprovado')">✅ Aprovar</button>
+          <button class="btn-rejeitar" onclick="responderSolicitacao(${s.id},'rejeitado')">✕ Rejeitar</button>
+        </div>
+      </div>`).join('');
+  } else { blocoSol.style.display='none'; }
+
+  const pedidos = getPedidos();
+  document.getElementById('cnt-pendente').textContent=pedidos.filter(p=>p.status==='Pendente').length;
+  document.getElementById('cnt-cotado').textContent=pedidos.filter(p=>p.status==='Cotado').length;
+  document.getElementById('cnt-comprado').textContent=pedidos.filter(p=>p.status==='Comprado').length;
+
+  let filtrados = filtroAtivo==='Todos' ? pedidos : pedidos.filter(p=>p.status===filtroAtivo||p.estab===filtroAtivo);
+  filtrados.sort((a,b)=>new Date(b.dataISO)-new Date(a.dataISO));
+
+  const tbody = document.getElementById('tbody-pedidos');
+  const count = document.getElementById('tabela-count');
+  if(count) count.textContent = `${filtrados.length} pedido(s)`;
+
+  if (!filtrados.length) {
+    tbody.innerHTML=`<tr><td colspan="11"><div class="vazio"><div class="icone">📭</div><p>Nenhum pedido no momento.</p></div></td></tr>`;
+  } else {
+    tbody.innerHTML = filtrados.map(p=>linhaTabela(p)).join('');
+  }
+
+  // Atualizar sidebar com contagens frescas
+  if(usuarioAtual && usuarioAtual.perfil==='gestor') montarSidebarGestor();
+}
+
+function linhaTabela(p) {
+  const cor = COR_UNIDADE[p.estab]||'#374151';
+  const qtdReal = p.qtdReal || '';
+  const qtdParaCalculo = qtdReal ? parseFloat(qtdReal) : p.qtd;
+  const total = (p.preco && qtdParaCalculo) ? `R$ ${(parseFloat(p.preco)*qtdParaCalculo).toLocaleString('pt-BR',{minimumFractionDigits:2})}` : '—';
+  const preco = p.preco ? `R$ ${parseFloat(p.preco).toLocaleString('pt-BR',{minimumFractionDigits:2})}` : '—';
+  const qtdRealExibe = qtdReal
+    ? `<span style="color:var(--verde);font-weight:800">${qtdReal}${p.unidReal?' '+p.unidReal:''}</span>`
+    : `<span style="color:var(--texto-suave);font-size:11px">—</span>`;
+
+  return `
+    <tr class="row-${p.status}" onclick="toggleLinhaDetalhe(${p.id})">
+      <td><span class="badge-unidade" style="background:${cor}">${p.estab}</span></td>
+      <td class="td-item">${p.item}</td>
+      <td style="font-size:11px;color:var(--texto-suave)">${p.cat}</td>
+      <td class="td-qtd" style="color:var(--texto-suave)">${p.qtd}${p.formato?` <span style="font-size:10px;font-weight:400">${p.formato}</span>`:''}</td>
+      <td class="td-qtd">${qtdRealExibe}</td>
+      <td style="font-size:12px">${p.fornecedorEscolhido||'<span style="color:var(--texto-suave)">—</span>'}</td>
+      <td class="td-preco">${preco}</td>
+      <td class="td-preco">${total}</td>
+      <td><span class="badge-status badge-${p.status}">${p.status}</span></td>
+      <td style="font-size:11px;color:var(--texto-suave)">${p.data}</td>
+      <td class="td-acoes" style="color:var(--texto-suave);font-size:16px">›</td>
+    </tr>
+    <tr class="tr-detalhe" id="tr-det-${p.id}">
+      <td colspan="11">
+        <div class="tr-detalhe-inner">
+          <div class="detalhe-campo">
+            <label>Qtd Pedida</label>
+            <input type="text" value="${p.qtd}${p.formato?' '+p.formato:''}" disabled style="background:#f3f4f6;color:var(--texto-suave)">
+          </div>
+          <div class="detalhe-campo">
+            <label>⚖️ Qtd Real (ex: 14,5 kg)</label>
+            <input type="text" id="qtdreal-${p.id}" value="${p.qtdReal||''}" placeholder="ex: 14,5 kg" onclick="event.stopPropagation()">
+          </div>
+          <div class="detalhe-campo"><label>Preço Unit. (R$)</label><input type="number" id="preco-${p.id}" value="${p.preco}" placeholder="0,00" step="0.01" onclick="event.stopPropagation()"></div>
+          <div class="detalhe-campo"><label>Fornecedor Escolhido</label><input type="text" id="forn-${p.id}" value="${p.fornecedorEscolhido}" placeholder="Fornecedor" onclick="event.stopPropagation()"></div>
+          <div class="detalhe-campo"><label>Data da Compra</label><input type="date" id="datacompra-${p.id}" value="${p.dataCompra}" onclick="event.stopPropagation()"></div>
+          <div class="detalhe-campo"><label>Observações</label><input type="text" id="obs-${p.id}" value="${p.obs||''}" placeholder="Obs..." onclick="event.stopPropagation()"></div>
+        </div>
+        <div class="detalhe-acoes">
+          <button class="btn-sm btn-salvar" onclick="event.stopPropagation();salvarEdicao(${p.id})">💾 Salvar</button>
+          <button class="btn-sm btn-comprado" onclick="event.stopPropagation();marcarComprado(${p.id})">✅ Comprado</button>
+          <button class="btn-sm btn-excluir" onclick="event.stopPropagation();excluirPedido(${p.id})">🗑️ Excluir</button>
+        </div>
+      </td>
+    </tr>`;
+}
+
+function toggleLinhaDetalhe(id) {
+  const tr=document.getElementById('tr-det-'+id);
+  if(tr) tr.classList.toggle('open');
+}
+
+function responderSolicitacao(id, resposta) {
+  const sols=getSolicitacoes(), idx=sols.findIndex(s=>s.id===id);
+  if(idx<0) return;
+  sols[idx].status=resposta;
+  salvarSolicitacoes(sols);
+  mostrarToast(resposta==='aprovado'?'✅ Aprovada!':'✕ Rejeitada.');
+  renderPainelGestor(); iniciarApp();
+}
+
+// ══════════════════════════════════════════
+// ARQUIVAR
+// ══════════════════════════════════════════
+function arquivarComprados() {
+  const pedidos=getPedidos(), comprados=pedidos.filter(p=>p.status==='Comprado');
+  if(!comprados.length){ mostrarToast('⚠️ Nenhum Comprado para arquivar.'); return; }
+  if(!confirm(`Arquivar ${comprados.length} pedido(s) com status Comprado?`)) return;
+  const hist=getHistorico();
+  hist.unshift({ id:Date.now(), dataArquivamento:new Date().toLocaleDateString('pt-BR'), dataISO:new Date().toISOString(), pedidos:comprados });
+  salvarHistorico(hist);
+  salvarPedidos(pedidos.filter(p=>p.status!=='Comprado'));
+  mostrarToast(`📦 ${comprados.length} pedido(s) arquivado(s)!`);
+  renderPainelGestor();
+}
+
+function arquivarTodos() {
+  const pedidos=getPedidos();
+  if(!pedidos.length){ mostrarToast('⚠️ Nenhum pedido para arquivar.'); return; }
+  if(!confirm(`Arquivar todos os ${pedidos.length} pedido(s)?`)) return;
+  const hist=getHistorico();
+  hist.unshift({ id:Date.now(), dataArquivamento:new Date().toLocaleDateString('pt-BR'), dataISO:new Date().toISOString(), pedidos });
+  salvarHistorico(hist);
+  salvarPedidos([]);
+  mostrarToast(`📦 ${pedidos.length} pedido(s) arquivado(s)!`);
+  renderPainelGestor();
+}
+
+// ══════════════════════════════════════════
+// HISTÓRICO
+// ══════════════════════════════════════════
+function renderHistorico() {
+  const hist=getHistorico();
+  const lista=document.getElementById('lista-historico');
+  if(!hist.length){ lista.innerHTML='<div class="vazio"><div class="icone">📭</div><p>Nenhum pedido arquivado ainda.</p></div>'; return; }
+  lista.innerHTML=hist.map(lote=>{
+    const total=lote.pedidos.reduce((acc,p)=>{
+      const qtd = p.qtdRealNum || p.qtd;
+      return acc+(parseFloat(p.preco||0)*qtd);
+    },0);
+    return `
+      <div class="historico-semana">
+        <div class="historico-semana-titulo">
+          <span>📦 Arquivado em ${lote.dataArquivamento} — ${lote.pedidos.length} itens</span>
+          <span>Total: R$ ${total.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span>
+        </div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Unidade</th><th>Item</th><th>Qtd</th><th>Fornecedor</th><th>Preço Unit.</th><th>Total</th><th>Status</th></tr></thead>
+          <tbody>${lote.pedidos.map(p=>{
+            const cor=COR_UNIDADE[p.estab]||'#374151';
+            const tot=(p.preco&&p.qtd)?`R$ ${(parseFloat(p.preco)*p.qtd).toLocaleString('pt-BR',{minimumFractionDigits:2})}`:'—';
+            const preco=p.preco?`R$ ${parseFloat(p.preco).toLocaleString('pt-BR',{minimumFractionDigits:2})}`:'—';
+            return `<tr class="row-${p.status}">
+              <td><span class="badge-unidade" style="background:${cor}">${p.estab}</span></td>
+              <td class="td-item">${p.item}</td>
+              <td class="td-qtd">${p.qtd}${p.formato?' '+p.formato:''}</td>
+              <td style="font-size:12px">${p.fornecedorEscolhido||'—'}</td>
+              <td class="td-preco">${preco}</td>
+              <td class="td-preco">${tot}</td>
+              <td><span class="badge-status badge-${p.status}">${p.status}</span></td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table></div>
+      </div>`;
+  }).join('');
+}
+
+function limparHistorico() {
+  if(!confirm('Apagar todo o histórico permanentemente?')) return;
+  salvarHistorico([]); renderHistorico(); mostrarToast('🗑️ Histórico apagado.');
+}
+
+// ══════════════════════════════════════════
+// CARTÃO (funcionário — meus pedidos)
+// ══════════════════════════════════════════
+function cartaoPedido(p) {
+  const cor=COR_UNIDADE[p.estab]||'#374151';
+  return `
+  <div class="pedido-card">
+    <div class="pedido-header">
+      <div class="pedido-info">
+        <div class="pedido-nome">${p.item}</div>
+        <div class="pedido-meta" style="margin-top:4px"><span class="badge-unidade" style="background:${cor}">${p.estab}</span> ${p.cat} · ${p.data}</div>
+        ${p.obs?`<div class="pedido-meta" style="color:#7030A0;margin-top:2px">📝 ${p.obs}</div>`:''}
+      </div>
+      <span class="pedido-qtd">${p.qtd}${p.formato?' '+p.formato:''}</span>
+      <span class="badge-status badge-${p.status}">${p.status}</span>
+    </div>
+  </div>`;
+}
+
+function salvarEdicao(id) {
+  const pedidos=getPedidos();
+  const idx=pedidos.findIndex(p=>p.id===id);
+  if(idx<0) return;
+  pedidos[idx].preco=document.getElementById('preco-'+id).value;
+  pedidos[idx].fornecedorEscolhido=document.getElementById('forn-'+id).value;
+  pedidos[idx].dataCompra=document.getElementById('datacompra-'+id).value;
+  pedidos[idx].obs=document.getElementById('obs-'+id).value;
+  // Salvar qtd real — aceita texto livre (ex: "14,5 kg", "2 cx")
+  const qtdRealEl = document.getElementById('qtdreal-'+id);
+  if (qtdRealEl) {
+    const val = qtdRealEl.value.trim();
+    // Extrair número e unidade separados para cálculo
+    const numMatch = val.replace(',','.').match(/^([\d.]+)\s*(.*)?$/);
+    pedidos[idx].qtdReal = val;
+    pedidos[idx].qtdRealNum = numMatch ? parseFloat(numMatch[1]) : null;
+    pedidos[idx].unidReal = numMatch ? (numMatch[2]||'').trim() : '';
+  }
+  const dc=pedidos[idx].dataCompra, pr=pedidos[idx].preco, fo=pedidos[idx].fornecedorEscolhido;
+  if(dc) pedidos[idx].status='Comprado';
+  else if(pr&&fo) pedidos[idx].status='Cotado';
+  else pedidos[idx].status='Pendente';
+  salvarPedidos(pedidos);
+  mostrarToast('💾 Atualizado!');
+  renderPainelGestor();
+}
+
+function marcarComprado(id) {
+  const pedidos=getPedidos();
+  const idx=pedidos.findIndex(p=>p.id===id);
+  if(idx<0) return;
+  pedidos[idx].status='Comprado';
+  pedidos[idx].dataCompra=new Date().toISOString().split('T')[0];
+  salvarPedidos(pedidos);
+  mostrarToast('✅ Marcado como Comprado!');
+  renderPainelGestor();
+}
+
+function excluirPedido(id) {
+  if(!confirm('Excluir este pedido?')) return;
+  salvarPedidos(getPedidos().filter(p=>p.id!==id));
+  mostrarToast('🗑️ Excluído.');
+  renderPainelGestor();
+}
+
+// ══════════════════════════════════════════
+// USUÁRIOS
+// ══════════════════════════════════════════
+function criarUsuario() {
+  const nome=document.getElementById('nu-nome').value.trim();
+  const usuario=document.getElementById('nu-user').value.trim().toLowerCase();
+  const senha=document.getElementById('nu-senha').value;
+  const perfil=document.getElementById('nu-perfil').value;
+  if(!nome||!usuario||!senha){ mostrarToast('⚠️ Preencha todos os campos.'); return; }
+  const usuarios=getUsuarios();
+  if(usuarios.find(u=>u.usuario===usuario)){ mostrarToast('⚠️ Usuário já existe.'); return; }
+  usuarios.push({nome,usuario,senha,perfil});
+  salvarUsuarios(usuarios);
+  document.getElementById('nu-nome').value='';
+  document.getElementById('nu-user').value='';
+  document.getElementById('nu-senha').value='';
+  mostrarToast('👤 Usuário criado!');
+  renderUsuarios();
+}
+
+function renderUsuarios() {
+  const lista=document.getElementById('lista-usuarios');
+  lista.innerHTML=getUsuarios().map(u=>`
+    <div class="usuario-card">
+      <div class="usuario-info">
+        <div class="nome">${u.nome}</div>
+        <div class="meta">@${u.usuario}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="badge-perfil badge-${u.perfil}">${u.perfil==='gestor'?'Gestor':'Funcionário'}</span>
+        ${u.usuario!=='waldeir'?`<button class="btn-sm btn-excluir" onclick="removerUsuario('${u.usuario}')">✕</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function removerUsuario(usuario) {
+  if(!confirm('Remover usuário?')) return;
+  salvarUsuarios(getUsuarios().filter(u=>u.usuario!==usuario));
+  renderUsuarios();
+  mostrarToast('Usuário removido.');
+}
+
+// ══════════════════════════════════════════
+// FORNECEDORES
+// ══════════════════════════════════════════
+const FORNECEDORES_PADRAO = [
+  "Plena","Supremo","Alimentar","Seara","Sadia","Cara Preta",
+  "Nova Safra","Cecoti","Nobile","Forte","Multifood",
+  "D. Formosa","HMF","C. Lácteos","Serra do Tucano","Cordial",
+  "Plastileo","Emfal","Biodether","Biodeter",
+  "Easy Ice","Jardin do Sol","Hochibra",
+  "Itamar","Isaias","Henrique Diniz","Cia da Carne",
+  "Vinho Fino"
+];
+
+function getFornecedores() {
+  const f = localStorage.getItem('gp_fornecedores');
+  if (f) return JSON.parse(f);
+  localStorage.setItem('gp_fornecedores', JSON.stringify(FORNECEDORES_PADRAO));
+  return [...FORNECEDORES_PADRAO];
+}
+function salvarFornecedoresList(f) { localStorage.setItem('gp_fornecedores', JSON.stringify(f)); }
+
+// Mapa: item+estab -> fornecedor escolhido (persistido)
+function getMapaFornecedores() {
+  const m = localStorage.getItem('gp_mapa_forn');
+  return m ? JSON.parse(m) : {};
+}
+function salvarMapaFornecedores(m) { localStorage.setItem('gp_mapa_forn', JSON.stringify(m)); }
+
+function renderFornecedores() {
+  const div = document.getElementById('forn-conteudo');
+  const fornecedores = getFornecedores();
+  const pedidos = getPedidos().filter(p => p.status !== 'Comprado');
+  const mapa = getMapaFornecedores();
+
+  // Agrupar pedidos por fornecedor escolhido
+  const porFornecedor = {};
+  pedidos.forEach(p => {
+    const chave = p.estab + '||' + p.item;
+    const forn = mapa[chave] || '__sem_fornecedor__';
+    if (!porFornecedor[forn]) porFornecedor[forn] = [];
+    porFornecedor[forn].push(p);
+  });
+
+  const opcoesSelect = fornecedores.map(f =>
+    `<option value="${f}">${f}</option>`
+  ).join('');
+
+  // Cadastro de fornecedores
+  let html = `
+    <div class="forn-cadastro">
+      <h3>🏪 Fornecedores Cadastrados</h3>
+      <div class="forn-tags" id="forn-tags">
+        ${fornecedores.map(f => `
+          <div class="forn-tag">
+            ${f}
+            <button onclick="removerFornecedor('${f}')" title="Remover">×</button>
+          </div>`).join('')}
+      </div>
+      <div class="forn-add-row">
+        <input type="text" id="novo-forn-input" placeholder="Nome do novo fornecedor..." onkeydown="if(event.key==='Enter') adicionarFornecedor()">
+        <button class="btn-add-forn" onclick="adicionarFornecedor()">+ Adicionar</button>
+      </div>
+    </div>`;
+
+  if (!pedidos.length) {
+    html += '<div class="vazio"><div class="icone">📭</div><p>Nenhum pedido pendente para distribuir.</p></div>';
+    div.innerHTML = html;
+    return;
+  }
+
+  // Seção: itens sem fornecedor
+  if (porFornecedor['__sem_fornecedor__']?.length) {
+    html += `
+      <div class="forn-bloco" style="border-color:#f59e0b">
+        <div class="forn-bloco-header" style="background:#92400e">
+          <div><h3>⚠️ Sem fornecedor definido</h3><span>${porFornecedor['__sem_fornecedor__'].length} item(s)</span></div>
+        </div>
+        <div class="forn-lista-pedidos">
+          ${porFornecedor['__sem_fornecedor__'].map(p => {
+            const chave = p.estab+'||'+p.item;
+            const cor = COR_UNIDADE[p.estab]||'#374151';
+            return `
+              <div class="forn-item">
+                <div>
+                  <div class="forn-item-nome">${p.item}</div>
+                  <div class="forn-item-meta"><span class="badge-unidade" style="background:${cor}">${p.estab}</span> ${p.cat}</div>
+                </div>
+                <div class="forn-item-qtd">${p.qtd}</div>
+                <select class="forn-select" onchange="definirFornecedor('${chave}',this.value)">
+                  <option value="">Selecionar...</option>
+                  ${opcoesSelect}
+                </select>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }
+
+  // Seção por fornecedor
+  Object.entries(porFornecedor).forEach(([forn, itens]) => {
+    if (forn === '__sem_fornecedor__') return;
+    html += `
+      <div class="forn-bloco">
+        <div class="forn-bloco-header">
+          <div><h3>🏪 ${forn}</h3><span>${itens.length} item(s) · ${[...new Set(itens.map(i=>i.estab))].join(', ')}</span></div>
+          <div class="forn-acoes">
+            <button class="btn-wpp" onclick="abrirModalWpp('${forn}')">📱 WhatsApp</button>
+            <button class="btn-sm btn-excluir" style="font-size:12px;padding:7px 12px" onclick="if(confirm('Limpar todos os itens de ${forn}?')) limparFornecedor('${forn}')">🗑️ Limpar</button>
+          </div>
+        </div>
+        <div class="forn-lista-pedidos">
+          ${itens.map(p => {
+            const chave = p.estab+'||'+p.item;
+            const cor = COR_UNIDADE[p.estab]||'#374151';
+            return `
+              <div class="forn-item">
+                <div>
+                  <div class="forn-item-nome">${p.item}</div>
+                  <div class="forn-item-meta"><span class="badge-unidade" style="background:${cor}">${p.estab}</span> ${p.cat}${p.obs?' · 📝 '+p.obs:''}</div>
+                </div>
+                <div class="forn-item-qtd">${p.qtd}${p.formato?' <span style="font-size:9px;font-weight:400">'+p.formato+'</span>':''}</div>
+                <select class="forn-select" onchange="definirFornecedor('${chave}',this.value)">
+                  <option value="${forn}" selected>${forn}</option>
+                  <option value="">— Trocar —</option>
+                  ${fornecedores.filter(f=>f!==forn).map(f=>`<option value="${f}">${f}</option>`).join('')}
+                </select>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  });
+
+  div.innerHTML = html;
+}
+
+function definirFornecedor(chave, forn) {
+  if (!forn) return;
+  const mapa = getMapaFornecedores();
+  mapa[chave] = forn;
+  salvarMapaFornecedores(mapa);
+  // Atualizar também no pedido
+  const pedidos = getPedidos();
+  const [estab, item] = chave.split('||');
+  pedidos.forEach(p => {
+    if (p.estab===estab && p.item===item && p.status!=='Comprado') {
+      p.fornecedorEscolhido = forn;
+      if (p.preco) p.status = 'Cotado';
+    }
+  });
+  salvarPedidos(pedidos);
+  mostrarToast(`✅ ${item} → ${forn}`);
+  renderFornecedores();
+}
+
+function adicionarFornecedor() {
+  const input = document.getElementById('novo-forn-input');
+  const nome = input.value.trim();
+  if (!nome) return;
+  const lista = getFornecedores();
+  if (lista.includes(nome)) { mostrarToast('⚠️ Fornecedor já existe.'); return; }
+  lista.push(nome);
+  salvarFornecedoresList(lista);
+  input.value = '';
+  mostrarToast(`🏪 ${nome} adicionado!`);
+  renderFornecedores();
+}
+
+function removerFornecedor(nome) {
+  if (!confirm(`Remover "${nome}" da lista?`)) return;
+  const lista = getFornecedores().filter(f=>f!==nome);
+  salvarFornecedoresList(lista);
+  renderFornecedores();
+}
+
+// ── MODAL WHATSAPP ──
+function abrirModalWpp(forn) {
+  const pedidos = getPedidos().filter(p=>p.status!=='Comprado');
+  const mapa = getMapaFornecedores();
+  const itensForn = pedidos.filter(p => {
+    const chave = p.estab+'||'+p.item;
+    return (mapa[chave]||'') === forn;
+  });
+
+  const porUnidade = {};
+  itensForn.forEach(p => {
+    if (!porUnidade[p.estab]) porUnidade[p.estab] = [];
+    porUnidade[p.estab].push(p);
+  });
+
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  let msg = `🛒 *PEDIDO — ${forn.toUpperCase()}*\n📅 ${hoje}\n`;
+  msg += `─────────────────\n`;
+  Object.entries(porUnidade).forEach(([unidade, itens]) => {
+    msg += `\n*${unidade}*\n`;
+    itens.forEach(p => {
+      msg += `• ${p.item} — *${p.qtd}${p.formato?' '+p.formato:''}*`;
+      if (p.obs) msg += ` _(${p.obs})_`;
+      msg += '\n';
+    });
+  });
+  msg += `─────────────────\n_Total: ${itensForn.length} item(s)_\n\nObrigado! 🙏`;
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'modal-wpp';
+  modal.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📱 Lista para ${forn}</h3>
+        <button class="modal-fechar" onclick="fecharModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="msg-preview" id="msg-preview">${msg.replace(/\*/g,'<b>').replace(/\*/g,'</b>').replace(/_/g,'<i>').replace(/_/g,'</i>')}</div>
+        <button class="btn-copiar" onclick="copiarMsg()">📋 Copiar mensagem</button>
+        <button class="btn-abrir-wpp" onclick="abrirWpp()">📱 Abrir WhatsApp</button>
+        <button class="btn-copiar" style="background:#c0392b;margin-top:8px" onclick="limparFornecedorModal('${forn}')">🗑️ Pedido enviado — Limpar ${forn}</button>
+      </div>
+    </div>`;
+  modal._msgRaw = msg;
+  modal._forn = forn;
+  document.body.appendChild(modal);
+  modal.onclick = (e) => { if(e.target===modal) fecharModal(); };
+}
+
+function fecharModal() {
+  const m = document.getElementById('modal-wpp');
+  if (m) m.remove();
+}
+
+function copiarMsg() {
+  const modal = document.getElementById('modal-wpp');
+  navigator.clipboard.writeText(modal._msgRaw).then(()=>mostrarToast('📋 Mensagem copiada!'));
+}
+
+function abrirWpp() {
+  const modal = document.getElementById('modal-wpp');
+  const encoded = encodeURIComponent(modal._msgRaw);
+  window.open(`https://wa.me/?text=${encoded}`, '_blank');
+}
+
+function limparFornecedorModal(forn) {
+  if (!confirm(`Marcar todos os itens de "${forn}" como Comprado e limpar da fila?`)) return;
+  limparFornecedor(forn);
+  fecharModal();
+}
+
+function limparFornecedor(forn) {
+  const mapa = getMapaFornecedores();
+  const pedidos = getPedidos();
+  const hoje = new Date().toISOString().split('T')[0];
+  pedidos.forEach(p => {
+    const chave = p.estab+'||'+p.item;
+    if ((mapa[chave]||'') === forn && p.status !== 'Comprado') {
+      p.status = 'Comprado';
+      p.dataCompra = hoje;
+    }
+  });
+  salvarPedidos(pedidos);
+  mostrarToast(`✅ Itens de ${forn} marcados como Comprado!`);
+  renderFornecedores();
+}
+// ══════════════════════════════════════════
+// BEBIDAS — ESTOQUE
+// ══════════════════════════════════════════
+function getEstoqueMinimo() {
+  const s = localStorage.getItem('gp_estoque_minimo');
+  return s ? JSON.parse(s) : { ...ESTOQUE_MINIMO };
+}
+function salvarEstoqueMinimo(m) { localStorage.setItem('gp_estoque_minimo', JSON.stringify(m)); }
+
+function getEstoqueAtual() {
+  const s = localStorage.getItem('gp_estoque_atual');
+  return s ? JSON.parse(s) : {};
+}
+function salvarEstoqueAtual(e) { localStorage.setItem('gp_estoque_atual', JSON.stringify(e)); }
+
+function getBebidaExtra() {
+  const s = localStorage.getItem('gp_bebidas_extra');
+  return s ? JSON.parse(s) : {};
+}
+function salvarBebidaExtra(e) { localStorage.setItem('gp_bebidas_extra', JSON.stringify(e)); }
+
+// Quando funcionário seleciona Bebidas, mostra checklist de estoque em vez do padrão
+function renderChecklistBebidas() {
+  const div = document.getElementById('lista-checklist');
+  const estoque = getEstoqueAtual();
+  const minimos = getEstoqueMinimo();
+  const cats = CATALOGO['Bebidas'];
+  const extra = getBebidaExtra();
+  const ocultos = JSON.parse(localStorage.getItem('gp_bebidas_ocultas')||'[]');
+
+  let html = `
+    <div class="checklist-resumo" style="border-color:#a78bfa">
+      <div>
+        <span style="color:#a78bfa;font-weight:700">🍷 Contagem de Estoque — Bebidas</span>
+        <div style="font-size:11px;color:var(--texto-suave);margin-top:2px">Informe a quantidade atual de cada item</div>
+      </div>
+      <strong id="cnt-selecionados" style="color:#a78bfa">0</strong>
+    </div>`;
+
+  Object.entries(cats).forEach(([cat, itens]) => {
+    // Combinar itens base + extras, filtrar ocultos
+    const todosItens = [...itens, ...(extra[cat]||[])].filter(i => !ocultos.includes(i));
+    if (!todosItens.length) return;
+
+    html += `
+      <div class="beb-card">
+        <div class="beb-cat-titulo">
+          <span>${cat}</span>
+          <span style="font-size:10px;font-weight:400;color:var(--texto-suave)">Estoque atual</span>
+        </div>`;
+    todosItens.forEach(item => {
+      const atual = estoque[item] ?? '';
+      const min = minimos[item] ?? 0;
+      const id = slugify('beb'+item);
+      html += `
+        <div class="checklist-item">
+          <span class="checklist-item-nome">${item}</span>
+          <span style="font-size:11px;color:var(--texto-suave);white-space:nowrap">mín: <strong>${min}</strong></span>
+          <div class="checklist-qtd-wrap">
+            <button class="qtd-btn" onclick="ajustarEstoque('${id}',-1)">−</button>
+            <input class="qtd-input beb-input" id="qtd-${id}"
+              type="number" min="0" value="${atual}"
+              placeholder="0"
+              data-item="${item}"
+              oninput="atualizarContBebidas()"
+              onfocus="this.select()">
+            <button class="qtd-btn" onclick="ajustarEstoque('${id}',1)">+</button>
+          </div>
+          <input class="checklist-item-obs" type="text" placeholder="obs..."
+            id="obs-${id}">
+        </div>`;
+    });
+    html += `</div>`;
+  });
+
+  html += `
+    <div style="position:sticky;bottom:0;padding:14px 0 6px;background:linear-gradient(to bottom,transparent,var(--bg) 50%);z-index:50;margin-top:8px">
+      <button class="btn-enviar" id="btn-enviar-fixo" onclick="enviarEstoqueBebidas()" style="background:#7c3aed;box-shadow:0 4px 20px rgba(0,0,0,0.3)">
+        📦 Enviar Contagem — <span id="cnt-enviar-btn">0</span> item(s)
+      </button>
+    </div>`;
+
+  div.innerHTML = html;
+  atualizarContBebidas();
+}
+
+function ajustarEstoque(id, delta) {
+  const input = document.getElementById('qtd-'+id);
+  if (!input) return;
+  const val = parseInt(input.value)||0;
+  input.value = Math.max(0, val+delta) || '';
+  atualizarContBebidas();
+}
+
+function atualizarContBebidas() {
+  const inputs = document.querySelectorAll('.beb-input');
+  let total = 0;
+  inputs.forEach(inp => { if ((parseInt(inp.value)||0) >= 0 && inp.value !== '') total++; });
+  const cnt = document.getElementById('cnt-selecionados');
+  if (cnt) cnt.textContent = total;
+  const cntBtn = document.getElementById('cnt-enviar-btn');
+  if (cntBtn) cntBtn.textContent = total;
+}
+
+function enviarEstoqueBebidas() {
+  const inputs = document.querySelectorAll('.beb-input');
+  const estoque = getEstoqueAtual();
+  let count = 0;
+  inputs.forEach(inp => {
+    if (inp.value !== '') {
+      estoque[inp.dataset.item] = parseInt(inp.value)||0;
+      count++;
+    }
+  });
+  if (!count) { mostrarToast('⚠️ Preencha ao menos um item.'); return; }
+  salvarEstoqueAtual(estoque);
+
+  // Registrar como pedido especial de estoque
+  const pedidos = getPedidos();
+  const hoje = new Date();
+  pedidos.push({
+    id: Date.now()+Math.random(),
+    estab: 'La Traviata',
+    cat: 'Bebidas — Estoque',
+    item: `Contagem de ${count} bebidas`,
+    qtd: count,
+    formato: 'itens',
+    obs: `Contagem de estoque — ${hoje.toLocaleDateString('pt-BR')}`,
+    usuario: usuarioAtual.usuario,
+    nomeUsuario: usuarioAtual.nome,
+    data: hoje.toLocaleDateString('pt-BR'),
+    dataISO: hoje.toISOString(),
+    status: 'Cotado', preco: '', fornecedorEscolhido: '', dataCompra: ''
+  });
+  salvarPedidos(pedidos);
+
+  // Tela de confirmação
+  const div = document.getElementById('lista-checklist');
+  div.innerHTML = `
+    <div style="text-align:center;padding:48px 24px;background:var(--bg2);border-radius:12px;border:1px solid var(--borda)">
+      <div style="font-size:56px;margin-bottom:16px">📦</div>
+      <div style="font-size:20px;font-weight:800;color:#a78bfa;margin-bottom:8px">Estoque enviado!</div>
+      <div style="font-size:13px;color:var(--texto-suave);margin-bottom:24px">${count} bebidas contadas em ${hoje.toLocaleDateString('pt-BR')}</div>
+      <button class="btn btn-primary" onclick="navegarPara('tela-meus-pedidos');filtroAtivo='Todos';renderMeusPedidos()">
+        📋 Ver meus pedidos
+      </button>
+    </div>`;
+  document.querySelector('.content').scrollTop = 0;
+  mostrarToast(`📦 Estoque de ${count} bebidas enviado!`);
+}
+
+// ── GESTOR: PAINEL DE BEBIDAS ──
+function renderBebidasGestor() {
+  const div = document.getElementById('bebidas-conteudo');
+  const estoque = getEstoqueAtual();
+  const minimos = getEstoqueMinimo();
+  const cats = CATALOGO['Bebidas'];
+  const extra = getBebidaExtra();
+  const ocultos = JSON.parse(localStorage.getItem('gp_bebidas_ocultas')||'[]');
+
+  let temEstoque = Object.keys(estoque).length > 0;
+  const ultimaData = localStorage.getItem('gp_estoque_data') || '—';
+
+  let totalComprar = 0;
+  Object.values(estoque).forEach((v,i) => {
+    const item = Object.keys(estoque)[i];
+    const min = minimos[item]||0;
+    if (v < min) totalComprar++;
+  });
+
+  let html = `
+    <div class="beb-card" style="margin-bottom:16px">
+      <div class="beb-header">
+        <div>
+          <div style="font-size:16px;font-weight:700">🍷 Estoque de Bebidas — La Traviata</div>
+          <div style="font-size:11px;color:var(--texto-suave);margin-top:2px">
+            ${temEstoque ? `Última contagem: ${ultimaData}` : 'Aguardando contagem do funcionário'}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="beb-legenda">
+            <span>🔵 Estoque atual</span>
+            <span>⚪ Mínimo ideal</span>
+            <span style="color:var(--verde)">🟢 Complemento</span>
+            <span style="color:var(--vermelho)">🔴 Abaixo do mínimo</span>
+          </div>
+          <button class="btn btn-wpp" onclick="gerarWppBebidas()">📱 WhatsApp</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr style="background:var(--bg3)">
+            <th style="padding:9px 16px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--texto-suave)">Item</th>
+            <th style="padding:9px 12px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;color:#a78bfa">Estoque Atual</th>
+            <th style="padding:9px 12px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--texto-suave)">Mínimo Ideal</th>
+            <th style="padding:9px 12px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--verde)">Complemento</th>
+            <th style="padding:9px 12px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--texto-suave)">Ajustar Mín.</th>
+            <th style="padding:9px 12px;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--texto-suave)"></th>
+          </tr></thead>
+          <tbody>`;
+
+  Object.entries(cats).forEach(([cat, itens]) => {
+    html += `<tr><td colspan="6" style="padding:8px 16px;background:var(--bg3);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#a78bfa;border-top:1px solid var(--borda)">${cat}</td></tr>`;
+    [...itens, ...(extra[cat]||[])].filter(item => !ocultos.includes(item)).forEach(item => {
+      const atual = estoque[item];
+      const min = minimos[item] ?? 0;
+      const compl = atual !== undefined ? Math.max(0, min - atual) : null;
+      const abaixo = atual !== undefined && atual < min;
+      const isExtra = (extra[cat]||[]).includes(item);
+      const itemEscapado = item.replace(/'/g,"\\'");
+      const catEscapada = cat.replace(/'/g,"\\'");
+      html += `
+        <tr style="border-bottom:1px solid var(--borda);${abaixo?'background:rgba(239,68,68,.05)':''}">
+          <td style="padding:9px 16px;font-weight:600">
+            ${item}${abaixo?` <span style="color:var(--vermelho);font-size:10px">⚠️ baixo</span>`:''}
+          </td>
+          <td style="text-align:center;font-weight:800;color:${abaixo?'var(--vermelho)':'var(--azul)'}">
+            ${atual !== undefined ? atual : '<span style="color:var(--texto-suave);font-size:11px">—</span>'}
+          </td>
+          <td style="text-align:center;color:var(--texto-suave);font-weight:700">${min}</td>
+          <td style="text-align:center;font-weight:800;color:${compl>0?'var(--verde)':'var(--texto-suave)'}">
+            ${compl !== null ? (compl > 0 ? `+${compl}` : '✓') : '—'}
+          </td>
+          <td style="text-align:center">
+            <input class="beb-min-input" type="number" min="0"
+              value="${min}" data-item="${item}"
+              onchange="atualizarMinimo('${itemEscapado}',this.value)"
+              title="Ajustar mínimo">
+          </td>
+          <td style="text-align:center;padding:0 12px">
+            <button onclick="excluirBebida('${catEscapada}','${itemEscapado}',${isExtra})"
+              title="Excluir item"
+              style="background:none;border:none;cursor:pointer;font-size:15px;color:var(--texto-suave);padding:4px 6px;border-radius:4px;transition:all .15s"
+              onmouseover="this.style.color='var(--vermelho)';this.style.background='rgba(239,68,68,.1)'"
+              onmouseout="this.style.color='var(--texto-suave)';this.style.background='none'">🗑️</button>
+          </td>
+        </tr>`;
+    });
+    // Add item button per category
+    html += `
+      <tr style="border-bottom:1px solid var(--borda)">
+        <td colspan="6">
+          <div class="beb-add-item">
+            <input type="text" id="novo-beb-${slugify(cat)}" placeholder="+ Adicionar item em ${cat}..." onkeydown="if(event.key==='Enter') adicionarBebida('${cat}','${slugify(cat)}')">
+            <button class="btn btn-primary" style="padding:6px 12px;font-size:12px" onclick="adicionarBebida('${cat}','${slugify(cat)}')">Adicionar</button>
+          </div>
+        </td>
+      </tr>`;
+  });
+
+  html += `</tbody></table></div></div>`;
+  div.innerHTML = html;
+}
+
+function atualizarMinimo(item, valor) {
+  const m = getEstoqueMinimo();
+  m[item] = parseInt(valor)||0;
+  salvarEstoqueMinimo(m);
+  mostrarToast(`✅ Mínimo de "${item}" atualizado!`);
+}
+
+function excluirBebida(cat, item, isExtra) {
+  if (!confirm(`Excluir "${item}" da lista de bebidas?`)) return;
+  if (isExtra) {
+    const extra = getBebidaExtra();
+    if (extra[cat]) extra[cat] = extra[cat].filter(i => i !== item);
+    salvarBebidaExtra(extra);
+  } else {
+    const ocultos = JSON.parse(localStorage.getItem('gp_bebidas_ocultas')||'[]');
+    if (!ocultos.includes(item)) ocultos.push(item);
+    localStorage.setItem('gp_bebidas_ocultas', JSON.stringify(ocultos));
+  }
+  const estoque = getEstoqueAtual();
+  const minimos = getEstoqueMinimo();
+  delete estoque[item];
+  delete minimos[item];
+  salvarEstoqueAtual(estoque);
+  salvarEstoqueMinimo(minimos);
+  mostrarToast(`🗑️ "${item}" removido.`);
+  renderBebidasGestor();
+}
+
+function adicionarBebida(cat, catId) {
+  const input = document.getElementById('novo-beb-'+catId);
+  const nome = input?.value.trim();
+  if (!nome) return;
+  const extra = getBebidaExtra();
+  if (!extra[cat]) extra[cat] = [];
+  // Checar duplicidade apenas no catálogo base E nos extras salvos
+  const base = CATALOGO['Bebidas'][cat] || [];
+  if (extra[cat].includes(nome) || base.includes(nome)) {
+    mostrarToast('⚠️ Item já existe.'); return;
+  }
+  extra[cat].push(nome);
+  salvarBebidaExtra(extra);
+  if (input) input.value = '';
+  mostrarToast(`🍷 "${nome}" adicionado!`);
+  renderBebidasGestor();
+}
+
+function gerarWppBebidas() {
+  const estoque = getEstoqueAtual();
+  const minimos = getEstoqueMinimo();
+  const cats = CATALOGO['Bebidas'];
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  let msg = `🍷 *PEDIDO DE BEBIDAS — LA TRAVIATA*\n📅 ${hoje}\n─────────────────\n`;
+  let temItem = false;
+  Object.entries(cats).forEach(([cat, itens]) => {
+    const itensCat = itens.filter(item => {
+      const atual = estoque[item] ?? 0;
+      const min = minimos[item] ?? 0;
+      return min - atual > 0;
+    });
+    if (itensCat.length) {
+      msg += `\n*${cat}*\n`;
+      itensCat.forEach(item => {
+        const atual = estoque[item] ?? 0;
+        const min = minimos[item] ?? 0;
+        const compl = min - atual;
+        msg += `• ${item} — *+${compl} un* _(estoque: ${atual})_\n`;
+        temItem = true;
+      });
+    }
+  });
+  if (!temItem) { mostrarToast('✅ Estoque completo! Nenhum item abaixo do mínimo.'); return; }
+  msg += `─────────────────\nObrigado! 🙏`;
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'modal-wpp';
+  modal.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-header"><h3>📱 Pedido de Bebidas</h3><button class="modal-fechar" onclick="fecharModal()">×</button></div>
+      <div class="modal-body">
+        <div class="msg-preview">${msg}</div>
+        <button class="btn-copiar" onclick="copiarMsg()">📋 Copiar mensagem</button>
+        <button class="btn-abrir-wpp" onclick="abrirWpp()">📱 Abrir WhatsApp</button>
+      </div>
+    </div>`;
+  modal._msgRaw = msg;
+  document.body.appendChild(modal);
+  modal.onclick = (e) => { if(e.target===modal) fecharModal(); };
+}
+function alternarTema() {
+  const isLight = document.body.classList.toggle('light');
+  localStorage.setItem('gp_tema', isLight ? 'light' : 'dark');
+  const btn = document.getElementById('btn-tema');
+  if (btn) btn.textContent = isLight ? '☀️' : '🌙';
+}
+function carregarTema() {
+  if (localStorage.getItem('gp_tema') === 'light') {
+    document.body.classList.add('light');
+    const btn = document.getElementById('btn-tema');
+    if (btn) btn.textContent = '☀️';
+  }
+}
+carregarTema();
+
+function mostrarToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
